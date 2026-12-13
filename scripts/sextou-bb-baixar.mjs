@@ -1,6 +1,6 @@
 // Baixa a página do Sextou BB (CF Pages a6-sextou-bb-mapa) para hostinger-extra/sextou-bb/
 // e troca o endereço público para a6producoes.com.br/sextou-bb/.
-// O app.js fica igual: a ocupação ao vivo (api/disponibilidade) é repassada pelo plugin Mapas A6.
+// A ocupação ao vivo vem do robô ao-vivo/ (Cloudflare); o plugin Mapas A6 segue como reserva em /<slug>/api/.
 // Depois: node scripts/mapas-publicar.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,20 @@ for (const rel of ARQUIVOS) {
 
 const idx = path.join(DESTINO, 'index.html');
 const antes = fs.readFileSync(idx, 'utf8');
-const html = antes.replaceAll('https://orafamartinelli.com.br/sextou-bb/', 'https://a6producoes.com.br/sextou-bb/');
+// endereço público + versão nova do app.js a cada publicação (navegador não fica com o antigo guardado)
+const carimbo = Date.now().toString(36);
+const html = antes.replaceAll('https://orafamartinelli.com.br/sextou-bb/', 'https://a6producoes.com.br/sextou-bb/')
+  .replace(/app\.js\?v=[^"']*/g, `app.js?v=a6-${carimbo}`);
 if (html === antes) throw new Error('index.html: não achei o endereço antigo para trocar');
 fs.writeFileSync(idx, html);
-console.log(`pronto: ${ARQUIVOS.length} arquivos em ${DESTINO}`);
+// ocupação ao vivo direto da borda do Cloudflare (robô ao-vivo/), sem passar pelo WordPress da A6
+const app = path.join(DESTINO, 'app.js');
+const js = fs.readFileSync(app, 'utf8');
+const VELHO = "API_VIVO = 'api/disponibilidade'";
+if (!js.includes(VELHO)) throw new Error('app.js: API_VIVO mudou, revisar');
+fs.writeFileSync(app, js.replace(VELHO, "API_VIVO = 'https://orafamartinelli.com.br/ao-vivo/sextou-bb/disponibilidade'"));
+// cópia de emergência (plano B do app) = leitura ao vivo de agora, não a do repositório da origem
+const vivo = await (await fetch('https://orafamartinelli.com.br/ao-vivo/sextou-bb/disponibilidade?t=' + Date.now())).json();
+if (vivo?.lugares) { delete vivo.atrasado; fs.writeFileSync(path.join(DESTINO, 'disponibilidade.json'), JSON.stringify(vivo)); }
+else console.warn('aviso: leitura ao vivo falhou, ficou a cópia da origem');
+console.log(`pronto:${ARQUIVOS.length} arquivos em ${DESTINO}`);

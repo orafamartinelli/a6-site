@@ -1,0 +1,7 @@
+name = "a6-mapas-ao-vivo"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [
+  { pattern = "orafamartinelli.com.br/ao-vivo/*", zone_id = "385ffa647519dacdc73755269ea2e5bb" }
+]

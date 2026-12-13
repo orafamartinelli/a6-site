@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 const MAPAS = JSON.parse(fs.readFileSync('wp-plugin/mapas.json', 'utf8')); // [{slug, api}]
 const SAIDA = path.resolve('wp-plugin/pacotes');
 const CHAVE = JSON.parse(fs.readFileSync('C:/Users/User/Documents/projetos/.credentials/a6-mapas.json', 'utf8')).chave_sync;
-const versao = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
+const versao = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19).replace(/[-:T]/g, '');
 
 fs.rmSync(SAIDA, { recursive: true, force: true });
 fs.mkdirSync(SAIDA, { recursive: true });
