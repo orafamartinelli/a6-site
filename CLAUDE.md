@@ -38,6 +38,15 @@ Só na versão oficial (`node scripts/gerar.mjs` sem `--previa`): GA4 `G-RB7JHJN
 - Formulário OFICIAL (`MODO_TESTE = "0"`, teste validado pelo Rafa).
 - Pasta "Agenda do site A6" compartilhada com bianca.gimenes@a6producoes.com.br (editora).
 
+## Mapas 3D no domínio — plugin "Mapas A6" (12/12/2026)
+- **No ar:** https://a6producoes.com.br/sextou-bb/ (Sextou BB, Porto Rico Resort, 26/12), com ocupação ao vivo do Vai de Ingresso. Original: `orafamartinelli.com.br/sextou-bb/` (worker `sextou-bb-proxy` → CF Pages `a6-sextou-bb-mapa`, código-fonte NÃO está nesta máquina).
+- **Como funciona:** plugin WordPress `wp-plugin/a6-mapas/` (v1.1, instalado e ativo no WP da A6). Lê o catálogo `https://a6-mapas-pacotes.pages.dev/rotas.json` (slug, zip, versão, origem da API), baixa o zip e grava os arquivos em `public_html/<slug>/` (só extensões estáticas; nada de .php/.htaccess do pacote; pasta marcada com `.a6-mapas`; não sobrescreve pasta que não é dele). `/<slug>/api/*` é repassado pelo plugin para a origem (ocupação ao vivo, sem cache). Confere o catálogo a cada hora (WP-Cron).
+- **Mapa novo ou atualização:** colocar os arquivos em `hostinger-extra/<slug>/` (Sextou: `node scripts/sextou-bb-baixar.mjs`) → listar em `wp-plugin/mapas.json` → `node scripts/mapas-publicar.mjs` (zip + deploy no Pages `a6-mapas-pacotes` + sincroniza na hora). Não precisa entrar no WordPress.
+- Sincronizar à mão: `https://a6producoes.com.br/?a6-mapas-sync=<chave>[&forcar=1]` (chave em `.credentials/a6-mapas.json`) ou Ferramentas → Mapas A6 → "Sincronizar agora".
+- Atualizar o próprio plugin: o envio de zip pelo navegador do Claude não pegou em 12/12; o que funcionou foi Plugins → Editor de arquivos de plugin + `cm.setValue` com o código publicado no Pages (`plugin-a6-mapas.txt`, CORS só p/ a6producoes).
+- Medido 12/12: 90/90 arquivos 200 em paralelo; a versão 1.0 (repasse de tudo via PHP) dava 500 aleatório sob carga — por isso os arquivos ficam no servidor.
+- ⚠️ Na troca para o site novo (sair do WordPress), levar `/sextou-bb/` e a rota `/api/` junto (.htaccess + PHP) ou o endereço quebra.
+
 ## Hostinger — preparado em 20/11/2026 (Homer), troca fica para fazer COM o Wallace
 - Acesso: hPanel do Rafa → "Compartilhados com você" → a6producoes.com.br (dono dupoiares@a6producoes.com.br, plano Cloud Startup). Base `/home/u926519350/domains/a6producoes.com.br`.
 - ✅ FTP do robô: `u926519350.robositenovo`, presa à pasta `/site-novo` (FORA do public_html → não aparece na internet, não enxerga o WordPress). Host = IP `76.13.89.220` (o `ftp.a6producoes.com.br` NÃO resolve: o DNS da A6 não está na Hostinger — NÃO mexer no DNS, os e-mails são Google Workspace, MX smtp.google.com). Senha no cofre do OpenBot (Homer) `HOSTINGER_FTP_PASS_A6`.

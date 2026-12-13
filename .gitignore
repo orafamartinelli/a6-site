@@ -1,3 +1,7 @@
 node_modules/
 referencia/baixados/
 .wrangler/
+
+hostinger-extra/
+wp-plugin/pacotes/
+wp-plugin/*.zip
