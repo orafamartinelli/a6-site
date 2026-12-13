@@ -23,7 +23,9 @@ for (const m of MAPAS) {
   rotas.push({ slug: m.slug, pacote: `https://a6-mapas-pacotes.pages.dev/${zip}`, versao, api: m.api || '' });
 }
 fs.writeFileSync(path.join(SAIDA, 'rotas.json'), JSON.stringify(rotas, null, 1));
-fs.writeFileSync(path.join(SAIDA, '_headers'), '/rotas.json\n  Cache-Control: no-store\n');
+// código do plugin, para colar no Editor de plugins do WP (o envio de zip pelo navegador do Claude não pega)
+fs.copyFileSync('wp-plugin/a6-mapas/a6-mapas.php', path.join(SAIDA, 'plugin-a6-mapas.txt'));
+fs.writeFileSync(path.join(SAIDA, '_headers'), '/rotas.json\n  Cache-Control: no-store\n/plugin-a6-mapas.txt\n  Access-Control-Allow-Origin: https://a6producoes.com.br\n  Cache-Control: no-store\n');
 console.log(rotas);
 
 execFileSync('npx', ['wrangler', 'pages', 'deploy', SAIDA, '--project-name', 'a6-mapas-pacotes', '--branch', 'main', '--commit-dirty=true'], { stdio: 'inherit', shell: true });

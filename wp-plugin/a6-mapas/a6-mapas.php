@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Mapas A6
  * Description: Publica mapas 3D de eventos em endereços do próprio site (ex.: a6producoes.com.br/sextou-bb/). Os arquivos ficam no servidor da A6; só a ocupação ao vivo é buscada na origem. Lista de mapas em Ferramentas → Mapas A6.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: RaRo Tecnologia
  * Requires PHP: 7.4
  */
@@ -10,7 +10,8 @@
 if (!defined('ABSPATH')) { exit; }
 
 const A6_MAPAS_CATALOGO = 'https://a6-mapas-pacotes.pages.dev/rotas.json';
-const A6_MAPAS_CHAVE = 'P-kpMklX7F0UhCm6wFrNANZ5';
+const A6_MAPAS_API_SEG = 10; // ocupação ao vivo: no máximo 1 consulta à origem a cada 10 s
+const A6_MAPAS_CHAVE ='P-kpMklX7F0UhCm6wFrNANZ5';
 const A6_MAPAS_MARCA = '.a6-mapas';
 const A6_MAPAS_EXT = ['html', 'js', 'mjs', 'css', 'json', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'ico', 'mp4', 'webm', 'woff', 'woff2', 'txt', 'glb', 'gltf', 'bin', 'ktx2', 'hdr'];
 const A6_MAPAS_PROIBIDOS = ['wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'feed', 'cgi-bin', 'site-novo'];
@@ -139,20 +140,50 @@ function a6_mapas_atender() {
     $slug = $mm[1];
     if (empty($cat[$slug]['api']) || !preg_match('#^https://[a-z0-9.\-]+$#i', $cat[$slug]['api'])) { return; }
 
-    $resp = wp_remote_get($cat[$slug]['api'] . '/api/' . $mm[2] . '?t=' . time(), ['timeout' => 10, 'headers' => ['User-Agent' => 'MapasA6/1.1']]);
+    // Uma consulta à origem a cada A6_MAPAS_API_SEG segundos, dividida entre todos os visitantes.
+    $chave = 'a6_mapas_api_' . md5($slug . '/' . $mm[2]);
+    $guardado = get_option($chave, null);
+    $idade = is_array($guardado) ? time() - (int) $guardado['t'] : PHP_INT_MAX;
+    $origem_status = 'cache';
+    if ($idade >= A6_MAPAS_API_SEG) {
+        $trava = $chave . '_busca';
+        // outra visita já está buscando: entrega a cópia de até 30 s enquanto isso
+        if (get_transient($trava) && $idade < 30) {
+            $origem_status = 'cache-trava';
+        } else {
+            set_transient($trava, 1, 15);
+            $resp = wp_remote_get($cat[$slug]['api'] . '/api/' . $mm[2] . '?t=' . time(), ['timeout' => 8, 'headers' => ['User-Agent' => 'MapasA6/1.2']]);
+            delete_transient($trava);
+            $corpo = is_wp_error($resp) ? '' : (string) wp_remote_retrieve_body($resp);
+            $json = $corpo !== '' ? json_decode($corpo, true) : null;
+            if (!is_wp_error($resp) && wp_remote_retrieve_response_code($resp) === 200 && is_array($json)) {
+                $guardado = ['t' => time(), 'corpo' => $corpo, 'tipo' => (wp_remote_retrieve_header($resp, 'content-type') ?: 'application/json; charset=utf-8')];
+                update_option($chave, $guardado, false);
+                $idade = 0;
+                $origem_status = 'origem';
+                // mantém a cópia de emergência do mapa (plano B) sempre com a última leitura boa
+                if ($mm[2] === 'disponibilidade' && !empty($json['lugares']) && file_exists(ABSPATH . $slug . '/' . A6_MAPAS_MARCA)) {
+                    @file_put_contents(ABSPATH . $slug . '/disponibilidade.json', $corpo, LOCK_EX);
+                }
+            } else {
+                $guardado = null; // fonte caiu: a página cai para a cópia de emergência, marcada "atualizado às"
+            }
+        }
+    }
+
     if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
     header('Cache-Control: no-store, max-age=0');
     header('X-LiteSpeed-Cache-Control: no-cache');
-    header('X-Mapas-A6: ' . $slug);
-    if (is_wp_error($resp) || wp_remote_retrieve_response_code($resp) !== 200) {
+    header('X-Mapas-A6: ' . $slug . '; ' . $origem_status . '; idade=' . ($guardado ? $idade : '-'));
+    if (!$guardado) {
         status_header(502);
         header('Content-Type: application/json; charset=utf-8');
         echo '{"erro":"origem indisponivel"}';
         exit;
     }
     status_header(200);
-    header('Content-Type: ' . (wp_remote_retrieve_header($resp, 'content-type') ?: 'application/json; charset=utf-8'));
-    echo wp_remote_retrieve_body($resp);
+    header('Content-Type: ' . $guardado['tipo']);
+    echo $guardado['corpo'];
     exit;
 }
 
