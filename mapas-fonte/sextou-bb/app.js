@@ -252,6 +252,60 @@ function insideEvent(wx, wz, pad) { // pavilion footprint (+ paver strips)
   C.castShadow = false; C.receiveShadow = false; scene.add(C, T);
 }
 
+// ---------------------------------------------------------------- casas do condomínio em 3D (15/12/2026, pedido do Rafa)
+// assets/casas.json sai de scripts/sextou-casas.py (telhados detectados no satélite z17): [x, z, larg, prof, ang, alt, r, g, b]
+try {
+  const casas = await (await fetch('assets/casas.json')).json();
+  const L17 = levels['17'], T17 = texs[3];
+  const wp = [], wn = [], wc = [], rp = [], ru = [];
+  const c = new THREE.Color(), parede = new THREE.Color(0xeae3d6);
+  for (const [x, z, w, d, a, h, r, g, b] of casas) {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca];
+    const q = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)];
+    // parede: clara, puxando um pouco a cor do telhado
+    c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).lerp(parede, 0.7);
+    for (let i = 0; i < 4; i++) {
+      const [x0, z0] = q[i], [x1, z1] = q[(i + 1) % 4];
+      const nx = z1 - z0, nz = -(x1 - x0), nl = Math.hypot(nx, nz) || 1;
+      // garante normal para fora
+      const sx = (x0 + x1) / 2 - x, sz = (z0 + z1) / 2 - z, sg = (nx * sx + nz * sz) < 0 ? -1 : 1;
+      const k = 0.82 + 0.18 * Math.abs(nx / nl);  // faces viradas p/ leste/oeste um pouco mais claras
+      const tri = [[x0, 0, z0], [x1, 0, z1], [x1, h, z1], [x0, 0, z0], [x1, h, z1], [x0, h, z0]];
+      if (sg < 0) tri.reverse();
+      for (const v of tri) { wp.push(...v); wn.push(sg * nx / nl, 0, sg * nz / nl); wc.push(c.r * k, c.g * k, c.b * k); }
+    }
+    // telhado: a própria foto do satélite (um palmo maior que a parede = beiral)
+    const qb = [P(-w / 2 - .35, -d / 2 - .35), P(w / 2 + .35, -d / 2 - .35), P(w / 2 + .35, d / 2 + .35), P(-w / 2 - .35, d / 2 + .35)];
+    const ord = [0, 2, 1, 0, 3, 2];
+    // ordem que deixa a face virada para cima
+    const cr = (qb[1][0] - qb[0][0]) * (qb[2][1] - qb[0][1]) - (qb[1][1] - qb[0][1]) * (qb[2][0] - qb[0][0]);
+    for (const i of (cr > 0 ? ord : [0, 1, 2, 0, 2, 3])) {
+      const [vx, vz] = qb[i]; rp.push(vx, h, vz);
+      ru.push((vx - L17.left) / L17.size, 1 - (vz - L17.top) / L17.size);
+    }
+  }
+  const gw = new THREE.BufferGeometry();
+  gw.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+  gw.setAttribute('normal', new THREE.Float32BufferAttribute(wn, 3));
+  gw.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
+  const gr = new THREE.BufferGeometry();
+  gr.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+  gr.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); gr.setAttribute('normal', new THREE.Float32BufferAttribute(rp.map((_, i) => i % 3 == 1 ? 1 : 0), 3));
+  // mesma "cor de foto" do chão (gFS): sem luz da cena, com o mesmo entardecer/neblina
+  const wVS = `attribute vec3 color; varying vec3 vC; varying vec3 vW; void main(){ vC=color; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+  const wFS = `uniform vec3 fogCol; uniform float fogDen; uniform vec3 camPos; uniform float dusk; uniform vec3 tint; uniform vec3 grade;
+    varying vec3 vC; varying vec3 vW;
+    void main(){ vec3 c=vC*grade*mix(vec3(1.),tint,dusk); c*=.72+.28*smoothstep(0.,6.,vW.y);
+      float d=length(vW-camPos); float fd=fogDen*d; float f=1.-exp(-fd*fd); gl_FragColor=vec4(mix(c,fogCol,f),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+  const mw = new THREE.Mesh(gw, new THREE.ShaderMaterial({ uniforms: gU, vertexShader: wVS, fragmentShader: wFS, side: THREE.DoubleSide }));
+  const mr = new THREE.Mesh(gr, new THREE.ShaderMaterial({ uniforms: { map: { value: T17 }, feather: { value: 0 }, detail: { value: 0 }, ...gU }, vertexShader: gVS, fragmentShader: gFS, side: THREE.DoubleSide }));
+  mw.frustumCulled = mr.frustumCulled = false; scene.add(mw, mr); window._casas = [mw, mr];
+} catch (e) { console.warn('casas 3D', e); }
+
 // ---------------------------------------------------------------- textures (canvas)
 function canvasTex(cv, srgb = true) { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANISO; return t; }
 function floorCanvas() {
