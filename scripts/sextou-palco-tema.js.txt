@@ -1,0 +1,65 @@
+  // fachada temática do Ícaro & Gilmar (post da A6 de 12/12/2026): frontão laranja-caramelo com arco grande,
+  // moldura de quadrinhos coloridos + lâmpadas quentes, alas laterais laranja com caixas de som pretas.
+  // SEM cobertura e SEM telões laterais (evento dentro do pavilhão coberto — pedido do Rafa, 15/12/2026).
+  const FZ = 3.2, FT = 0.5;                       // frente da fachada (z local do palco) e espessura
+  const GW = 10.6, EH = 10.2, PK = 13.1;          // meia largura do frontão, altura do beiral e da cumeeira
+  const AR = 7.25, AY = 2.3;                      // raio e centro (altura) do arco
+  const WX = 17.2, WH = 8.6;                      // alas laterais: até x = ±17,2 m, 8,6 m de altura
+  const corkTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+    g.fillStyle = '#e8922a'; g.fillRect(0, 0, 512, 512);
+    let sd = 19; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 5200; i++) { const v = r(); g.fillStyle = v < .55 ? `rgba(150,70,10,${.10 + r() * .22})` : v < .85 ? `rgba(255,190,90,${.10 + r() * .25})` : `rgba(110,45,5,${.18 + r() * .2})`;
+      g.beginPath(); g.ellipse(r() * 512, r() * 512, 1 + r() * 5, 1 + r() * 3.2, r() * 3.14, 0, 6.283); g.fill(); }
+    const t = canvasTex(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 3.2, 1 / 3.2); return t; })();
+  const fachMat = new THREE.MeshStandardMaterial({ map: corkTex, color: col('#ffffff'), roughness: .9, metalness: 0, emissive: col('#ffffff'), emissiveMap: corkTex, emissiveIntensity: .12 });
+  window._fachMat = fachMat;
+  const fach = new THREE.Group(); stage.add(fach);
+  // frontão com o arco vazado
+  { const sh = new THREE.Shape(); sh.moveTo(-GW, 0); sh.lineTo(GW, 0); sh.lineTo(GW, EH); sh.lineTo(0, PK); sh.lineTo(-GW, EH); sh.closePath();
+    const h = new THREE.Path(); h.moveTo(-AR, 0.05); h.lineTo(AR, 0.05); h.lineTo(AR, AY);
+    for (let k = 1; k <= 40; k++) { const a = Math.PI * k / 40; h.lineTo(AR * Math.cos(a), AY + AR * Math.sin(a)); }
+    h.lineTo(-AR, 0.05); sh.holes.push(h);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: FT, bevelEnabled: false, curveSegments: 40 });
+    // UV em metros (a textura repete a cada 3,2 m)
+    const pa = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) + pa.getZ(i), pa.getY(i)); uv.needsUpdate = true;
+    const m = new THREE.Mesh(g, fachMat); m.position.z = FZ - FT; m.castShadow = m.receiveShadow = true; fach.add(m);
+    // friso escuro na borda do arco (dá profundidade)
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(AR + .02, .09, 6, 60, Math.PI), stdMat('#5a2a08', { roughness: .8 })); rim.position.set(0, AY, FZ + .02); fach.add(rim);
+    [-1, 1].forEach(sg => { const p = new THREE.Mesh(new THREE.BoxGeometry(.18, AY, .1), rim.material); p.position.set(sg * (AR + .02), AY / 2, FZ + .02); fach.add(p); }); }
+  // alas laterais (só a "parede" laranja — sem telões)
+  [-1, 1].forEach(sg => {
+    const w = WX - GW, g = new THREE.BoxGeometry(w, WH, FT);
+    const pa = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < pa.count; i++) uv.setXY(i, pa.getX(i) + pa.getZ(i) + sg * 7, pa.getY(i)); uv.needsUpdate = true;
+    const m = new THREE.Mesh(g, fachMat); m.position.set(sg * (GW + w / 2), WH / 2, FZ - FT / 2 - .25); m.castShadow = m.receiveShadow = true; fach.add(m);
+    // caixas de som (line array) pretas, coladas no frontão
+    const pa2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 5.6, .7), stdMat('#0f0f11', { roughness: .7 })); pa2.position.set(sg * (GW + 1.05), 5.3, FZ + .1); pa2.castShadow = true; fach.add(pa2);
+    // treliça prateada em cima da ala
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(w + .2, .45, .45), stdMat('#c9cdd3', { metalness: .35, roughness: .38 })); tr.position.set(sg * (GW + w / 2), WH + .25, FZ - .5); fach.add(tr);
+  });
+  // moldura do arco: quadrinhos coloridos virados para fora + lâmpadas quentes entre eles
+  const CARTAS = [['#8fd8f2', '#1f6fa8'], ['#ffd84a', '#c0461b'], ['#f7e8bd', '#d0402a'], ['#f6a13a', '#7a2a0a'], ['#63c9bd', '#1d4f6a'], ['#c5e86c', '#2c6b1f']];
+  const cartaMats = CARTAS.map(([fundo, tinta], k) => { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 120; const g = cv.getContext('2d');
+    g.fillStyle = '#fff6e0'; g.fillRect(0, 0, 96, 120); g.fillStyle = fundo; g.fillRect(6, 6, 84, 108);
+    g.fillStyle = tinta; g.globalAlpha = .9;
+    if (k % 3 === 0) { g.beginPath(); g.arc(48, 50, 20, 0, 6.283); g.fill(); g.fillRect(26, 74, 44, 26); }                       // retrato
+    else if (k % 3 === 1) { g.beginPath(); g.moveTo(48, 92); g.bezierCurveTo(10, 62, 22, 26, 48, 46); g.bezierCurveTo(74, 26, 86, 62, 48, 92); g.fill(); } // coração
+    else { g.beginPath(); g.ellipse(42, 74, 17, 21, 0, 0, 6.283); g.fill(); g.fillRect(52, 18, 8, 56); g.fillStyle = fundo; g.beginPath(); g.arc(42, 72, 6, 0, 6.283); g.fill(); } // violão
+    return new THREE.MeshStandardMaterial({ map: canvasTex(cv), roughness: .7, emissive: col('#ffffff'), emissiveMap: canvasTex(cv), emissiveIntensity: .25 }); });
+  window._cartaMats = cartaMats;
+  const cartaGeo = new THREE.PlaneGeometry(.95, 1.18);
+  const lampMat = new THREE.MeshBasicMaterial({ color: col('#ffd08a'), toneMapped: false }); window._lampMat = lampMat;
+  const lampGeo = new THREE.BoxGeometry(.2, .62, .12);
+  const RM = AR + .78, NT = 27, a0 = -0.16, a1 = Math.PI + 0.16;
+  for (let k = 0; k < NT; k++) { const a = lerp(a0, a1, k / (NT - 1));
+    const c = new THREE.Mesh(cartaGeo, cartaMats[(k * 5 + (k >> 2)) % cartaMats.length]);
+    c.position.set(RM * Math.cos(a), AY + RM * Math.sin(a), FZ + .03); c.rotation.z = a - Math.PI / 2; fach.add(c);
+    if (k < NT - 1 && k % 2 === 0) { const b = a + (a1 - a0) / (NT - 1) / 2; const l = new THREE.Mesh(lampGeo, lampMat);
+      l.position.set((RM - .1) * Math.cos(b), AY + (RM - .1) * Math.sin(b), FZ + .07); l.rotation.z = b - Math.PI / 2; fach.add(l); } }
+  anim.push(t => { const p = eoc((t - 20.4) / 1.2); fach.scale.y = Math.max(p, .001); fach.visible = p > 0; });
+  // luzes móveis presas atrás do frontão (sem treliça aparente)
+  const mhM = stdMat('#1b1b1f', { metalness: .4, roughness: .4 });
+  const rig = new THREE.Group(); stage.add(rig); truss = rig;
+  for (let k = 0; k < 8; k++) { const x = -6.3 + k * 1.8; const g = new THREE.Group(); g.position.set(x, 9.0, FZ - 1.0); const body = new THREE.Mesh(new THREE.BoxGeometry(.35, .45, .35), mhM); g.add(body);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(.12, 16), new THREE.MeshBasicMaterial({ color: col('#ffffff'), toneMapped: false })); lens.rotation.x = Math.PI / 2; lens.position.y = -.23; g.add(lens); rig.add(g); movers.push({ g, lens, k }); }
+  anim.push(t => { const p = eoc((t - 21.2) / .6); rig.visible = p > 0; });
+  const paM = stdMat('#0f0f11', { roughness: .7 });

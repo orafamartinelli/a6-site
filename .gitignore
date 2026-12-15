@@ -5,3 +5,6 @@ referencia/baixados/
 hostinger-extra/
 wp-plugin/pacotes/
 wp-plugin/*.zip
+
+# trilhas (música da dupla) ficam fora do repositório; cópia no Drive da A6 (Sextou BB - mapa 3D/trilhas)
+mapas-extras/sextou-bb/assets/trilha-*.mp4

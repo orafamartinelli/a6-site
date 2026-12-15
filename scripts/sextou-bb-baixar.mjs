@@ -1,4 +1,6 @@
 // Baixa a página do Sextou BB (CF Pages a6-sextou-bb-mapa) para hostinger-extra/sextou-bb/
+// ⛔ DESATIVADO desde 15/12/2026: a fonte agora é mapas-fonte/sextou-bb (use scripts/sextou-bb-montar.mjs). Rodar isto apagaria o palco temático.
+throw new Error("sextou-bb-baixar.mjs desativado — use node scripts/sextou-bb-montar.mjs");
 // e troca o endereço público para a6producoes.com.br/sextou-bb/.
 // A ocupação ao vivo vem do robô ao-vivo/ (Cloudflare); o plugin Mapas A6 segue como reserva em /<slug>/api/.
 // Depois: node scripts/mapas-publicar.mjs

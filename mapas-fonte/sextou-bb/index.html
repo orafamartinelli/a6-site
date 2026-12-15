@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sextou BB · Porto Rico Resort | Escolha seu lugar em 3D</title>
+<meta name="description" content="Ícaro &amp; Gilmar no Sextou BB, sábado 26 de dezembro, no Porto Rico Resort. Explore o espaço em 3D, veja os lounges e bistrôs livres ao vivo e garanta o seu.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Sextou BB · Escolha seu lugar em 3D">
+<meta property="og:description" content="Ícaro &amp; Gilmar no Porto Rico Resort, sáb 26/12. Lounges e bistrôs livres ao vivo.">
+<meta property="og:url" content="https://a6producoes.com.br/sextou-bb/">
+<meta property="og:image" content="https://a6producoes.com.br/sextou-bb/assets/atracao.jpg">
+<link rel="canonical" href="https://a6producoes.com.br/sextou-bb/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b2340">
+<link rel="icon" href="assets/logo.png">
+<link rel="preload" href="vendor/fonts/montserrat-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="rastreio-lp.js?v=20261211a" data-site="a6-sextou-bb-mapa" data-vercel-base="off" defer></script>
+<script src="medicao.js?v=mxp1d4dm" defer></script>
+<script src="musica.js?v=mxp1d4dm" defer></script>
+<style>
+@font-face{font-family:'Montserrat';font-weight:500;font-display:swap;src:url(vendor/fonts/montserrat-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Montserrat';font-weight:600;font-display:swap;src:url(vendor/fonts/montserrat-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Montserrat';font-weight:700;font-display:swap;src:url(vendor/fonts/montserrat-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Montserrat';font-weight:800;font-display:swap;src:url(vendor/fonts/montserrat-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Montserrat';font-weight:900;font-display:swap;src:url(vendor/fonts/montserrat-latin-900-normal.woff2) format('woff2')}
+/* Conceito: a identidade do flyer (céu azul, faixas navy, amarelo de destaque) em volta do mapa 3D. */
+:root{
+  --navy:#0b2340; --navy2:#12355e; --ceu:#3fc6f5; --ceu2:#1fa7e0; --ouro:#ffd23f; --branco:#fff;
+  --vidro:rgba(9,28,52,.74); --linha:rgba(160,220,255,.22); --sub:#a9d8f2; --verde:#2fd27a; --cinza:#8b929b;
+  --f:'Montserrat', system-ui, sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--navy);color:var(--branco);font-family:var(--f)}
+body{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+a{color:inherit}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+
+/* topo */
+.topo{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:linear-gradient(180deg,rgba(11,35,64,.95),rgba(11,35,64,0));transition:opacity .4s}
+.marca{display:flex;align-items:center;gap:12px;min-width:0}
+.marca img{height:clamp(34px,4.4vw,48px);width:auto;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.marca .info{font:800 11px var(--f);letter-spacing:.14em;color:var(--sub);text-transform:uppercase;line-height:1.5}
+.marca .info b{display:block;color:var(--branco);font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;padding:11px 18px;font:800 14px var(--f);letter-spacing:.01em;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ouro{background:var(--ouro);color:var(--navy);box-shadow:0 6px 22px rgba(255,210,63,.35)}
+.btn.ouro:hover{background:#ffdc5e}
+.btn.vidro{background:var(--vidro);color:var(--branco);border:1px solid var(--linha);backdrop-filter:blur(8px)}
+
+/* palco 3D */
+.mapa{position:relative;height:clamp(580px,88vh,960px);margin-top:-68px;overflow:hidden;background:#cfe6f5}
+.tela{position:absolute;inset:0}
+#cena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#cena:active{cursor:grabbing}
+#cena.aponta{cursor:pointer}
+.camada{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity .5s}
+.carregando{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;background:radial-gradient(90% 70% at 50% 60%,#3fc6f5 0%,#1c78b8 55%,#0b2340 100%);transition:opacity .9s;z-index:8}
+.carregando img{width:min(62vw,420px);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35))}
+.carregando .barra{width:min(52vw,300px);height:6px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+.carregando .barra i{display:block;height:100%;width:0;background:var(--ouro);transition:width .3s}
+.carregando small{font:700 12px var(--f);letter-spacing:.18em;text-transform:uppercase;color:#e6f6ff}
+.carregando.fora{opacity:0;pointer-events:none}
+.semWebgl{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;background:var(--navy);z-index:9}
+.semWebgl img{max-width:min(92vw,520px);height:auto;border-radius:16px;margin-bottom:14px}
+
+/* pílulas de setor e marcadores */
+.pilula{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font:800 clamp(11px,1.05vw,14px) var(--f);letter-spacing:.05em;color:var(--navy);background:#fff;padding:8px 14px;border-radius:999px;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.28);display:flex;align-items:center;gap:7px;will-change:transform}
+.pilula i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.pilula::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.pilula.palco{background:#d61f1f;color:#fff}
+.pilula.palco::after{border-top-color:#d61f1f}
+.pilula.apagada{opacity:.3}
+.marco{position:absolute;left:0;top:0;transform:translate(-50%,-100%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;white-space:nowrap}
+.marco span{display:inline-block;background:var(--navy);color:#fff;border:2px solid var(--ceu);border-radius:12px;padding:8px 14px;font:900 clamp(13px,1.6vw,20px) var(--f);letter-spacing:.02em;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.marco span small{display:block;font:800 10px var(--f);letter-spacing:.2em;color:var(--ceu);margin-bottom:2px}
+.marco::after{content:"";display:block;width:2px;height:34px;margin:0 auto;background:linear-gradient(var(--ceu),rgba(63,198,245,0))}
+.marco.on{opacity:1}
+.num{position:absolute;left:0;top:0;transform:translate(-50%,-100%);font:800 10px var(--f);color:#fff;background:rgba(11,35,64,.8);border:1px solid rgba(255,255,255,.2);padding:2px 6px;border-radius:6px;white-space:nowrap;pointer-events:auto;cursor:pointer;will-change:transform}
+.num.livre{background:var(--ouro);color:var(--navy);border-color:#fff4c4;animation:livre 2.2s infinite}
+.num.ocupado,.num.bloqueado{background:rgba(40,46,56,.72);color:rgba(255,255,255,.55);border-color:transparent;text-decoration:line-through}
+.num.sel{background:#fff;color:var(--navy);border-color:var(--ouro);z-index:3;animation:none;text-decoration:none;font-size:12px;padding:3px 8px}
+.num.mudou{animation:mudou 1.2s 3}
+.num.longe{display:none}
+@keyframes livre{70%{box-shadow:0 0 0 7px rgba(255,210,63,0)}0%{box-shadow:0 0 0 0 rgba(255,210,63,.65)}100%{box-shadow:0 0 0 0 rgba(255,210,63,0)}}
+@keyframes mudou{50%{transform:translate(-50%,-100%) scale(1.6)}}
+
+/* aviso de entrada */
+.cobAviso{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:4;text-align:center;color:#fff;opacity:0;transition:opacity .7s;pointer-events:none;white-space:nowrap}
+.cobAviso b{display:block;font:900 clamp(22px,3.6vw,40px) var(--f);letter-spacing:-.01em;text-shadow:0 2px 20px rgba(0,0,0,.55)}
+.cobAviso small{display:block;margin-top:8px;font:800 11px var(--f);letter-spacing:.2em;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+body.introAviso .cobAviso{opacity:1}
+.pular{position:absolute;right:16px;bottom:18px;z-index:7;display:none;background:rgba(11,35,64,.6);backdrop-filter:blur(8px);border:1px solid var(--linha);color:#fff;border-radius:999px;padding:9px 16px;font:800 12px var(--f);letter-spacing:.06em;cursor:pointer}
+body.intro .pular{display:block}
+body.vooEspera .pular,body.vooEspera .marco{display:none!important}
+body.intro .painel,body.intro .ctrl,body.intro .dica,body.intro .ficha{opacity:0!important;pointer-events:none!important}
+
+/* painel lateral */
+.painel{position:absolute;top:84px;left:16px;width:340px;max-height:calc(100% - 100px);overflow:auto;background:var(--vidro);backdrop-filter:blur(14px);border:1px solid var(--linha);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:16px;z-index:3;scrollbar-width:thin;transition:opacity .4s}
+.painel h1{font:900 clamp(22px,2.1vw,28px)/1.12 var(--f);margin:0;letter-spacing:-.02em;text-wrap:balance}
+.painel h1 em{font-style:normal;color:var(--ouro)}
+.aoVivo{display:flex;align-items:center;gap:8px;font:700 12px var(--f);color:var(--sub)}
+.aoVivo i{width:9px;height:9px;border-radius:50%;background:var(--cinza)}
+.aoVivo.on i{background:var(--verde);box-shadow:0 0 0 0 rgba(47,210,122,.7);animation:pulsa 1.8s infinite}
+.aoVivo b{color:#fff}
+@keyframes pulsa{70%{box-shadow:0 0 0 8px rgba(47,210,122,0)}100%{box-shadow:0 0 0 0 rgba(47,210,122,0)}}
+.rot{font:800 11px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin-bottom:8px}
+.busca form{display:flex;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,210,63,.5);border-radius:14px;overflow:hidden}
+.busca input{flex:1;min-width:0;background:none;border:0;color:#fff;font:600 15px var(--f);padding:12px 14px;outline:none}
+.busca input::placeholder{color:#8fb7d0}
+.busca form button{border:0;background:var(--ouro);color:var(--navy);width:46px;font-size:18px;font-weight:900;cursor:pointer}
+.sugestoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sugestoes button{border:1px solid var(--linha);background:rgba(255,255,255,.07);color:#fff;border-radius:999px;padding:6px 10px;font:700 12px var(--f);cursor:pointer}
+.sugestoes button.on{background:var(--ouro);color:var(--navy);border-color:var(--ouro)}
+.grupo{display:flex;flex-direction:column;gap:6px}
+.grupo + .grupo{margin-top:10px}
+.setor{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);border:1px solid var(--linha);border-radius:12px;padding:9px 12px;color:#fff;cursor:pointer;transition:background .2s,border-color .2s}
+.setor i{width:12px;height:12px;border-radius:4px;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.setor b{display:block;font:800 14px var(--f)}
+.setor small{display:block;color:var(--sub);font:600 11.5px var(--f);margin-top:2px}
+.setor small.zero{color:#ff9b8a}
+.setor .p{font:900 14px var(--f);color:var(--ouro);text-align:right;font-variant-numeric:tabular-nums}
+.setor .p small{color:var(--sub);font:600 10px var(--f);text-align:right}
+.setor:hover,.setor[aria-pressed=true]{background:rgba(255,255,255,.13);border-color:var(--c)}
+
+/* controles */
+.ctrl{position:absolute;right:16px;top:84px;display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:3;transition:opacity .4s;pointer-events:none}
+.ctrl > *{pointer-events:auto}
+body.intro .ctrl > *,body.olho .ctrl > *{pointer-events:none!important}
+.legenda{display:none;gap:12px;align-items:center;background:var(--vidro);backdrop-filter:blur(12px);border:1px solid var(--linha);border-radius:999px;padding:7px 12px;font:700 11.5px var(--f)}
+.legenda i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+body.comVendas .legenda{display:inline-flex}
+.coberto{display:inline-flex;align-items:center;gap:8px;background:var(--vidro);backdrop-filter:blur(12px);border:1px solid var(--linha);border-radius:999px;padding:9px 14px;color:#fff;font:800 12px var(--f);letter-spacing:.03em;cursor:pointer}
+.coberto i{font-style:normal;color:var(--ouro);font-size:15px;line-height:1}
+.coberto[aria-pressed=true]{background:#fff;color:var(--navy);border-color:#fff}
+.hora{background:var(--vidro);backdrop-filter:blur(12px);border:1px solid var(--linha);border-radius:16px;padding:10px 14px;width:220px}
+.hora .linha{display:flex;justify-content:space-between;align-items:baseline}
+.hora b{font:900 15px var(--f)}
+.hora small{color:var(--sub);font:800 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase}
+.hora input{width:100%;accent-color:var(--ouro);margin:8px 0 0}
+.zoom{display:flex;flex-direction:column;background:var(--vidro);backdrop-filter:blur(12px);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.zoom button{width:44px;height:42px;border:0;background:none;color:#fff;font-size:19px;cursor:pointer}
+.zoom button+button{border-top:1px solid var(--linha)}
+.dica{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font:700 12px var(--f);color:#fff;background:rgba(11,35,64,.6);padding:7px 14px;border-radius:999px;pointer-events:none;transition:opacity .6s;z-index:2;white-space:nowrap}
+
+/* ficha do lugar */
+.ficha{position:absolute;right:16px;bottom:18px;width:min(350px,calc(100% - 32px));background:#fff;color:#0b2340;border-radius:20px;padding:18px;z-index:5;transform:translateY(24px);opacity:0;pointer-events:none;transition:.3s;box-shadow:0 18px 48px rgba(0,0,0,.4)}
+.ficha.on{transform:none;opacity:1;pointer-events:auto}
+.ficha .tag{display:inline-flex;align-items:center;gap:6px;font:900 11px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:5px 10px;border-radius:999px}
+.ficha .tag.clara{color:#0b2340;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.ficha h2{font:900 28px/1.06 var(--f);margin:10px 0 4px;letter-spacing:-.02em}
+.ficha .sub{color:#46607a;font:600 13.5px var(--f)}
+.estado{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font:800 13px var(--f)}
+.estado i{width:9px;height:9px;border-radius:50%;background:var(--cinza)}
+.estado.livre{color:#0f8a4b}.estado.livre i{background:var(--verde);animation:pulsa 1.8s infinite}
+.estado.ocupado,.estado.bloqueado{color:#a3352a}.estado.ocupado i,.estado.bloqueado i{background:#e0533f}
+.ficha .preco{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px;flex-wrap:wrap}
+.ficha .preco b{font:900 28px var(--f);color:#0b5fa8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ficha .preco small{color:#5b7189;font:600 12.5px var(--f)}
+.ficha .total{color:#5b7189;font:600 12.5px var(--f);margin:0 0 12px}
+.ficha .total b{color:#0b2340}
+.ficha .vista{width:100%;margin-bottom:8px;background:#0b2340;color:var(--ouro)}
+.ficha .acoes{display:flex;gap:8px}
+.ficha .acoes .btn{flex:1;min-width:0}
+.ficha .acoes .btn.icone{flex:0 0 46px;padding:0}
+.ficha .acoes .btn.icone svg{width:19px;height:19px}
+.ficha .acoes .btn.vidro{background:#fff;color:#0b2340;border:1.5px solid #d5e2ee;backdrop-filter:none}
+.ficha .obs{font:600 11.5px/1.4 var(--f);color:#5b7189;margin:10px 0 0}
+.fechar{position:absolute;top:10px;right:12px;background:none;border:0;color:#5b7189;font-size:22px;cursor:pointer;line-height:1}
+.ficha .miniTxt{display:none}
+.ficha.mini{width:auto;max-width:calc(100% - 32px);padding:10px 16px;border-radius:999px;cursor:pointer}
+.ficha.mini > *:not(.miniTxt){display:none}
+.ficha.mini .miniTxt{display:flex;align-items:center;gap:10px;font:800 14px var(--f);white-space:nowrap}
+.ficha.mini .miniTxt i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.ficha.mini .miniTxt b{color:#0b5fa8}
+
+/* vista do lugar */
+.cinema{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .6s}
+.cinema::before,.cinema::after{content:"";position:absolute;left:0;right:0;height:5%;background:#000;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.cinema::before{top:0;transform:translateY(-100%)}
+.cinema::after{bottom:0;transform:translateY(100%)}
+body.olho .cinema{opacity:1}
+body.olho .cinema::before,body.olho .cinema::after{transform:none}
+body.olho .topo,body.olho .camada,body.olho .dica,body.olho .ctrl,body.olho .painel{opacity:0!important;pointer-events:none!important}
+.ficha .acoes .btn.voltar{display:none;flex:0 0 auto;background:#fff;color:#0b2340;border:1.5px solid #d5e2ee;backdrop-filter:none}
+body.olho .ficha .acoes .btn.voltar{display:inline-flex}
+body.olho .ficha{bottom:calc(5% + 14px)!important;z-index:7}
+body.olho .ficha .sub,body.olho .ficha .obs,body.olho .ficha .fechar,body.olho #fLink{display:none}
+.olhoBarra{position:absolute;left:50%;top:calc(5% + 12px);transform:translate(-50%,-14px);z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:.5s;width:max-content;max-width:calc(100% - 32px)}
+body.olho .olhoBarra{opacity:1;transform:translate(-50%,0)}
+.olhoSelo{font:800 12px var(--f);letter-spacing:.22em;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8);text-align:center}
+.olhoSelo b{display:block;font:900 clamp(22px,4vw,34px) var(--f);letter-spacing:-.01em;text-transform:none;margin-top:4px}
+.olhoAcoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.olhoDica{font:700 12px var(--f);color:#e6f6ff;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.aviso{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--ouro);color:var(--navy);font:800 12.5px var(--f);padding:9px 14px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:7;white-space:nowrap}
+.aviso.on{opacity:1}
+
+/* seções abaixo do mapa */
+.faixa{padding:clamp(48px,7vw,96px) 16px}
+.miolo{max-width:1180px;margin:0 auto}
+.ingressos{background:linear-gradient(180deg,#0b2340 0%,#12355e 100%)}
+.titulo{font:900 clamp(30px,4.6vw,56px)/1.05 var(--f);letter-spacing:-.025em;margin:0 0 10px;text-wrap:balance}
+.titulo em{font-style:normal;color:var(--ouro)}
+.lead{color:var(--sub);font:500 16px/1.55 var(--f);max-width:62ch;margin:0 0 30px}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.cartao{position:relative;border-radius:18px;padding:18px;background:rgba(255,255,255,.06);border:1px solid var(--linha);display:flex;flex-direction:column;gap:5px;cursor:pointer;text-align:left;color:#fff;overflow:hidden;font-family:var(--f)}
+.cartao::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:var(--c)}
+.cartao b{font:800 15px var(--f)}
+.cartao small{color:var(--sub);font:600 12px var(--f)}
+.cartao .v{font:900 26px var(--f);color:var(--ouro);margin-top:6px;font-variant-numeric:tabular-nums}
+.cartao .v span{font:600 12px var(--f);color:var(--sub)}
+.cartao .tot{color:var(--sub);font:600 12px var(--f)}
+.cartao .tot b{color:#fff}
+.cartao .tot i{font-style:normal;white-space:nowrap}
+.cartao .liv{margin-top:4px;font:800 12px var(--f);color:var(--verde)}
+.cartao .liv.zero{color:#ff9b8a}
+.cartao:hover{background:rgba(255,255,255,.11)}
+.obsI{font:500 12px/1.5 var(--f);color:#8fb7d0;margin-top:14px}
+.lugar{background:radial-gradient(90% 80% at 80% 20%,rgba(63,198,245,.25),transparent 60%),linear-gradient(180deg,#12355e,#0b2340)}
+.lugar .grade{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.video{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:9/16;max-width:100%;background:#000 url(assets/poster.jpg) center/cover;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.video video{width:100%;height:100%;object-fit:cover;display:block}
+.video button{position:absolute;right:12px;bottom:12px}
+.fatos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}
+.fato{border-top:1px solid var(--linha);padding-top:12px}
+.fato b{display:block;font:900 clamp(24px,3vw,36px)/1.05 var(--f);color:var(--ouro);letter-spacing:-.02em}
+.fato span{color:var(--sub);font:600 13px var(--f)}
+.atracao{background:#3fc6f5;padding:0}
+.atracao img{display:block;width:100%;max-width:1400px;margin:0 auto;height:auto}
+.regras{background:var(--navy)}
+.regras ul{margin:0;padding:0 0 0 18px;color:var(--sub);font:500 14.5px/1.6 var(--f);max-width:70ch}
+.regras li b{color:#fff}
+.rodape{background:#081a30;padding:32px 16px 40px;text-align:center;color:var(--sub);font:500 12px/1.5 var(--f);display:flex;flex-direction:column;gap:12px;align-items:center}
+.rodape b{color:#fff}
+
+@media (max-width:900px){
+  .topo{position:absolute;left:0;right:0;top:0}
+  .mapa{height:auto;margin-top:0;display:flex;flex-direction:column;background:var(--navy)}
+  .mapa .tela{position:relative;height:100vh;height:100svh;min-height:460px}
+  .painel{position:relative;top:auto;left:auto;width:auto;max-height:none;margin:12px 16px 0;border-radius:18px}
+  .ctrl{top:max(64px,calc(env(safe-area-inset-top,0px) + 58px));right:12px}
+  .hora{width:170px;padding:8px 12px}
+  .lugar .grade{grid-template-columns:1fr}
+  .video{max-width:340px;margin:0 auto;width:100%}
+  .marca .info{display:none}
+}
+@media (max-width:600px){
+  .ficha{left:12px;right:12px;bottom:10px;width:auto;padding:14px 16px 12px;border-radius:16px}
+  .ficha.mini{left:50%;right:auto;transform:translateX(-50%)}
+  .ficha h2{font-size:22px;margin:6px 0 2px}
+  .ficha .preco{margin:8px 0 0}
+  .ficha .preco b{font-size:21px}
+  .ficha .total{margin-bottom:8px}
+  .ficha .obs{display:none}
+  .ficha .vista{padding:10px;margin-bottom:6px}
+  .ficha .btn{padding:11px 12px;font-size:13.5px}
+  .hora{width:132px;padding:7px 11px;border-radius:14px}
+  .hora .linha small{display:none}
+  .hora b{font-size:12px;white-space:nowrap}
+  .hora input{margin-top:5px}
+  .dica{font-size:11px;bottom:12px;max-width:calc(100% - 24px);white-space:normal;text-align:center}
+  .legenda{padding:6px 10px;gap:9px;font-size:10.5px}
+  .zoom button{width:40px;height:38px;font-size:17px}
+  .pilula{font-size:11px;padding:6px 11px}
+  .coberto{padding:8px 12px;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/"
+} }
+</script>
+</head>
+<body class="intro">
+<header class="topo">
+  <div class="marca">
+    <img src="assets/logo.png" alt="Sextou BB" width="200" height="60">
+    <div class="info"><b>Ícaro &amp; Gilmar · Sáb 26 dez</b>Porto Rico Resort · Porto Rico, PR</div>
+  </div>
+  <a class="btn ouro" id="topoComprar" data-rastreio-cta="ingressos-topo" href="#" target="_blank" rel="noopener">Ingressos</a>
+</header>
+
+<section class="mapa" aria-label="Mapa 3D do evento">
+  <div class="tela" id="tela">
+    <canvas id="cena" tabindex="0" aria-label="Mapa 3D do Sextou BB. Arraste para girar."></canvas>
+    <div class="camada" id="camada"></div>
+    <div class="carregando" id="carregando"><i id="carregaBarra" hidden></i></div>
+    <div class="semWebgl" id="semWebgl"><div><img src="assets/mapa-setores.jpg" alt="Mapa dos setores do Sextou BB"><p>Seu navegador não abriu o mapa 3D.</p><a class="btn ouro" data-rastreio-cta="comprar-sem-3d" id="semComprar" href="#" target="_blank" rel="noopener">Comprar no Vai de Ingresso</a></div></div>
+
+    <div class="cobAviso" aria-hidden="true"><b>☂ Evento 100% coberto</b><small>Pavilhão do Porto Rico Resort</small></div>
+    <button class="pular" id="pularIntro">Pular ›</button>
+    <div class="ctrl">
+      <div class="legenda"><span><i style="background:var(--ouro)"></i>Disponível</span><span><i style="background:#6f7680"></i>Ocupado</span></div>
+      <button class="coberto" id="cobertoBtn" aria-pressed="true" title="Tirar o telhado para ver os lugares"><i>☂</i> <span>Tirar telhado</span></button>
+      <div class="hora">
+        <div class="linha"><small>Clima</small><b id="horaTxt">Noite de show</b></div>
+        <input type="range" id="horaSel" min="0" max="100" value="82" aria-label="Fim de tarde ou noite">
+      </div>
+      <div class="zoom">
+        <button id="zMais" aria-label="Aproximar">+</button>
+        <button id="zMenos" aria-label="Afastar">−</button>
+        <button id="zReset" aria-label="Voltar à visão geral">⟲</button>
+        <button id="zCondo" aria-label="Ver o condomínio">⌂</button>
+      </div>
+    </div>
+
+    <div class="ficha" id="ficha" role="dialog" aria-label="Detalhes do lugar">
+      <div class="miniTxt" id="fMini"><i></i><span id="fMiniNome">Lounge 23</span><b id="fMiniPreco"></b><span>▴</span></div>
+      <button class="fechar" id="fFechar" aria-label="Fechar">×</button>
+      <span class="tag" id="fTag">Lounge</span>
+      <h2 id="fNome">Lounge 23</h2>
+      <div class="sub" id="fSub"></div>
+      <div class="estado" id="fEstado"><i></i><span></span></div>
+      <div class="preco"><b id="fPreco"></b><small id="fPrecoObs"></small></div>
+      <div class="total" id="fTotal"></div>
+      <div class="acoes">
+        <button class="btn vidro voltar" id="fVoltar">↩ Voltar</button>
+        <a class="btn ouro" id="fComprar" data-rastreio-cta="comprar-ficha" href="#" target="_blank" rel="noopener">Comprar</a>
+        <button class="btn vidro icone" id="fLink" title="Copiar link deste lugar" aria-label="Copiar link deste lugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+      </div>
+      <p class="obs" id="fObs"></p>
+    </div>
+    <div class="cinema" aria-hidden="true"></div>
+    <div class="olhoBarra" id="olhoBarra">
+      <div class="olhoSelo">Sua vista<b id="olhoNome">Lounge 23</b></div>
+      <div class="olhoDica">Arraste para olhar em volta</div>
+    </div>
+    <div class="dica" id="dica">Arraste para girar · role ou pince para aproximar · toque num lugar</div>
+    <div class="aviso" id="aviso">Link copiado</div>
+  </div>
+
+  <aside class="painel" id="painel">
+    <h1>Escolha seu lugar no <em>Sextou BB</em>.</h1>
+    <div class="aoVivo" id="aoVivo"><i></i><span>Conectando ao Vai de Ingresso…</span></div>
+    <div class="busca">
+      <div class="rot">Encontrar</div>
+      <form id="busca">
+        <input id="q" autocomplete="off" inputmode="search" placeholder="Lounge 12, bistrô 45…" aria-label="Buscar lounge ou bistrô">
+        <button aria-label="Buscar">→</button>
+      </form>
+      <div class="sugestoes" id="sugestoes"></div>
+    </div>
+    <div>
+      <div class="rot">Setores · toque para ver no mapa</div>
+      <div id="setores"></div>
+    </div>
+  </aside>
+</section>
+
+<section class="faixa ingressos" id="ingressos">
+  <div class="miolo">
+    <h2 class="titulo">Lounge, bistrô ou <em>Área VIP</em>.</h2>
+    <p class="lead">Preços do lote atual e lugares livres agora, direto do Vai de Ingresso. Toque num setor para ver onde ele fica no mapa.</p>
+    <div class="cartoes" id="cartoes"></div>
+    <div class="obsI" id="obsI">Valores por pessoa, do lote atual no Vai de Ingresso. O lounge inclui 12 ingressos e o bistrô, 6. Preço e disponibilidade podem mudar até a compra ser concluída.</div>
+  </div>
+</section>
+
+<section class="faixa lugar">
+  <div class="miolo grade">
+    <div class="video">
+      <video id="video" src="assets/lugar.mp4" poster="assets/poster.jpg" muted loop playsinline preload="none"></video>
+      <button class="btn vidro" id="som" aria-label="Ligar o som do vídeo">🔈 Som</button>
+    </div>
+    <div>
+      <h2 class="titulo">Evento <em>100% coberto</em>.</h2>
+      <p class="lead">O show acontece no pavilhão coberto do Porto Rico Resort Residence, às margens do Rio Paraná. Chova ou faça sol, a festa está garantida.</p>
+      <div class="fatos">
+        <div class="fato"><b>26.12</b><span>sábado</span></div>
+        <div class="fato"><b>≈ 4.000 m²</b><span>de pavilhão coberto</span></div>
+        <div class="fato"><b>75 lounges</b><span>para 12 pessoas</span></div>
+        <div class="fato"><b>155 bistrôs</b><span>para 6 pessoas</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="atracao"><img src="assets/atracao.jpg" alt="Sextou BB com Ícaro &amp; Gilmar, 26 de dezembro, Porto Rico Resort" width="1900" height="600" loading="lazy"></section>
+
+<section class="faixa regras">
+  <div class="miolo">
+    <h2 class="titulo">Antes de <em>comprar</em>.</h2>
+    <ul>
+      <li><b>Exclusivo para condôminos e convidados.</b> Para entrar é preciso o ingresso e o nome autorizado na portaria do Porto Rico Resort Residence.</li>
+      <li>Convidado: peça a um condômino para autorizar seu nome na portaria. O ingresso sozinho não libera a entrada no condomínio.</li>
+      <li>Não há reembolso para quem não puder entrar por não atender às regras do evento.</li>
+      <li>Classificação livre. Menores de 18 anos acompanhados de um responsável.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="rodape">
+  <a class="btn ouro" id="rodComprar" data-rastreio-cta="ingressos-rodape" href="#" target="_blank" rel="noopener">Garantir meu lugar no Vai de Ingresso</a>
+  <div><b>Sextou BB · Edição Superia Porto Rico</b> · Ícaro &amp; Gilmar ao vivo</div>
+  <div>O mapa 3D é uma representação ilustrativa da planta oficial do evento. A disponibilidade vem ao vivo do Vai de Ingresso; o lugar só fica garantido quando a compra é concluída lá.</div>
+</footer>
+
+<script type="module" src="app.js?v=a6-mxp1d4dm"></script>
+</body>
+</html>
