@@ -90,5 +90,6 @@
     }
   }, true);
 
-  window.A6MedirMusica = function (ligada) { var r = ligada ? 'ligou' : 'desligou'; ga('musica', { acao: r }); lp('musica', null, r); };
+  // acao: tocou_sozinha | entrou_com_som | entrou_sem_som | ligou | desligou
+  window.A6MedirMusica = function (acao, faixa) { ga('musica', { acao: acao, faixa: faixa }); lp('musica', null, acao); };
 })();

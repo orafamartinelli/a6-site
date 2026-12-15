@@ -31,10 +31,12 @@ await pg.goto(base + '?rastreio_teste=1', { waitUntil: 'load' });
 await pg.waitForTimeout(4000);
 const r = {};
 r.botao = await pg.evaluate(() => { const x = document.getElementById('musicaBtn'); return x && { label: x.getAttribute('aria-label'), vizinho: x.nextElementSibling?.id }; });
-// 1º gesto → música começa
-await pg.mouse.click(700, 500);
+// som bloqueado sem toque → tela de entrada aparece; toque no play → música começa
+r.telaEntrada = await pg.evaluate(() => !!document.getElementById('a6Entrada'));
+const caixa = await pg.locator('#a6Entrada .play').boundingBox().catch(() => null);
+if (caixa) await pg.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2); else await pg.mouse.click(700, 500);
 await pg.waitForTimeout(1500);
-r.musicaDepoisDoToque = await pg.evaluate(() => [...document.querySelectorAll('audio')].length + ' / tocando=' + document.getElementById('musicaBtn').classList.contains('tocando'));
+r.musicaDepoisDoPlay = await pg.evaluate(() => 'tocando=' + document.getElementById('musicaBtn').classList.contains('tocando') + ' / entrada some=' + !document.getElementById('a6Entrada') + ' / faixa=' + document.getElementById('musicaBtn').title);
 // abre um lugar e um setor pelo gancho
 await pg.evaluate(() => { window.A6Medir('lounge'); window.A6Medir('l20'); });
 // clique no Ingressos (sem abrir aba)
