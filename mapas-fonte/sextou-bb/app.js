@@ -819,8 +819,8 @@ for (const p of PILULAS) {
   el.innerHTML = (p.c ? `<i style="--c:${p.c}"></i>` : '') + p.txt; el.addEventListener('click', e => { e.stopPropagation(); p.acao(); }); camada.appendChild(el); p.el = el;
 }
 const MARCOS = [
-  { el: null, html: '<small>CONDOMÍNIO</small>PORTO RICO RESORT', p: condoCenter.clone().setY(30), de: 0.5, ate: 3.6 },
-  { el: null, html: '<small>SEXTOU BB · 26.12</small>LOCAL DO EVENTO', p: PW(0, 17, 0), de: 3.0, ate: 5.0 },
+  { el: null, html: '<small>CONDOMÍNIO</small>PORTO RICO RESORT', p: condoCenter.clone().setY(30), de: 0.4, ate: 2.6 },
+  { el: null, html: '<small>SEXTOU BB · 26.12</small>LOCAL DO EVENTO', p: PW(0, 17, 0), de: 2.2, ate: 4.4 },
 ];
 for (const m of MARCOS) { const el = document.createElement('div'); el.className = 'marco'; el.innerHTML = `<span>${m.html}</span>`; camada.appendChild(el); m.el = el; }
 camada.addEventListener('click', e => { const id = e.target?.dataset?.id; if (id) abreLugar(id); });
@@ -852,11 +852,18 @@ ctl.addEventListener('start', () => { voo = null; recolheFicha(); esconderDica()
 // abertura de drone (mesmo trajeto do vídeo): condomínio → local do evento → pavilhão coberto → telhado abre
 const K = [];
 const key = (t, p, l, fov, stop = false) => K.push({ t, p, l, fov, stop });
+// 15/12/2026 (Rafa): passada breve pelo condomínio → entra no pavilhão pelo fundo (Área VIP) → passa pelos lounges →
+// sobe por cima do palco → desce pelos bistrôs → termina na vista geral do fundo (mapa completo)
 key(0, V3(-1250, 520, 150), V3(60, 0, -60), FOV + 4);
-key(3.4, V3(-780, 330, 420), V3(-254, 0, 566), FOV + 2);
-key(6.4, LW(-170, 105, 34), LW(0, 2, 16), FOV);
-key(8.6, LW(-92, 48, 10), LW(0, 3, 10), FOV);
-key(10.8, VISTAS.geral.pos, VISTAS.geral.alvo, FOV, true);
+key(2.4, V3(-780, 330, 420), V3(-254, 0, 566), FOV + 2);
+key(4.4, LW(-150, 90, 62), LW(0, 2, 16), FOV);
+key(6.4, LW(-40, 26, 66), LW(0, 2, 30), FOV);
+key(8.4, LW(-4, 12, 52), LW(-3, 1, 26), FOV);
+key(10.4, LW(-15, 9, 24), LW(-11, 1, 6), FOV);
+key(12.4, LW(-4, 15, 0), LW(ST.x, 6, ST.z), FOV);
+key(14.2, LW(1, 27, -25), LW(8, 1, 12), FOV);
+key(16.2, LW(27, 14, 8), LW(12, 1, 22), FOV);
+key(18.6, VISTAS.geral.pos, VISTAS.geral.alvo, FOV, true);
 K.forEach((k, i) => {
   const tan = prop => { if (k.stop || i == 0 || i == K.length - 1) return prop == 'fov' ? 0 : V3(0, 0, 0); const a = K[i - 1], b = K[i + 1], dt = b.t - a.t;
     return prop == 'fov' ? (b.fov - a.fov) / dt : b[prop].clone().sub(a[prop]).multiplyScalar(1 / dt); };
@@ -873,7 +880,7 @@ function camAt(t) {
   const H = (pa, ma, pb, mb) => pa.clone().multiplyScalar(h00).addScaledVector(ma, h10 * dt).addScaledVector(pb, h01).addScaledVector(mb, h11 * dt);
   return { p: H(a.p, a.mp, b.p, b.mp), l: H(a.l, a.ml, b.l, b.ml), fov: a.fov * h00 + a.mf * h10 * dt + b.fov * h01 + b.mf * h11 * dt };
 }
-const INTRO_FIM = 10.8;
+const INTRO_FIM = 18.6;
 let intro = !location.hash && !PARAMS.has('semIntro'), tIntro = 0, tM = 18.4, montado = false;
 // o voo do drone espera o play da tela de entrada (musica.js chama MAPA.soltaVoo); ?semEspera = voa direto
 let vooEspera = intro && !PARAMS.has('semEspera') && !window.A6_SOLTAR;
@@ -1233,9 +1240,9 @@ function quadro() {
     window._fill.material.opacity = 0.2 * win(tIntro, 1.0, 5.4, 1, 1);
     ringU.t.value = tIntro; ringU.a.value = win(tIntro, 2.8, 7.8, .5, .8);
     MARCOS.forEach(m => m.el.classList.toggle('on', tIntro > m.de && tIntro < m.ate));
-    document.body.classList.toggle('introAviso', tIntro > 5.0 && tIntro < 7.6);
-    if (tIntro > 7.0 && cob.para === 1) abreCobertura(true);
-    if (tIntro > 6.8) tM = 18.4 + (tIntro - 6.8);
+    document.body.classList.toggle('introAviso', tIntro > 3.6 && tIntro < 5.6);
+    if (tIntro > 5.0 && cob.para === 1) abreCobertura(true);
+    if (tIntro > 5.0) tM = 18.4 + (tIntro - 5.0);
     if (tIntro >= INTRO_FIM) terminaIntro();
   } else {
     if (voo) {
