@@ -1,3 +1,10 @@
 [
- { "slug": "sextou-bb", "api": "https://a6-sextou-bb-mapa.pages.dev" }
+ {
+ "slug": "sextou-bb",
+ "api": "https://a6-sextou-bb-mapa.pages.dev"
+ },
+ {
+ "slug": "vivasuperia",
+ "api": ""
+ }
 ]

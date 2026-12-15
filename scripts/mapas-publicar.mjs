@@ -14,7 +14,21 @@ const versao = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19).repl
 fs.rmSync(SAIDA, { recursive: true, force: true });
 fs.mkdirSync(SAIDA, { recursive: true });
 const rotas = [];
+// --so=<slug>: publica só esse; os outros seguem com o pacote que JÁ está no ar (mesma versão → o plugin não reinstala)
+const SO = (process.argv.find(a => a.startsWith('--so=')) || '').slice(5);
+if (SO) {
+  const vivas = await (await fetch(`https://a6-mapas-pacotes.pages.dev/rotas.json?t=${Date.now()}`)).json();
+  for (const r of vivas) {
+    if (r.slug === SO) continue;
+    const nome = r.pacote.split('/').pop();
+    const buf = Buffer.from(await (await fetch(r.pacote)).arrayBuffer());
+    fs.writeFileSync(path.join(SAIDA, nome), buf);
+    rotas.push(r);
+    console.log(`mantido no ar: ${r.slug} ${r.versao} (${(buf.length / 1048576).toFixed(1)} MB)`);
+  }
+}
 for (const m of MAPAS) {
+  if (SO && m.slug !== SO) continue;
   const pasta = path.resolve('hostinger-extra', m.slug);
   if (!fs.existsSync(path.join(pasta, 'index.html'))) throw new Error(`${m.slug}: falta index.html`);
   const zip = `${m.slug}-${versao}.zip`;

@@ -1,0 +1,64 @@
+// Monta o pacote do Viva Superia para o plugin "Mapas A6" publicar em a6producoes.com.br/vivasuperia/
+// (mesmo caminho do /sextou-bb/: arquivos parados no servidor da A6, sem redirecionamento — bom para anúncio).
+//   /vivasuperia/                          ← página da marca (superia-site/index.html)
+//   /vivasuperia/jurema/                   ← atalho para a edição atual da Jurema
+//   /vivasuperia/jurema/marco-2027/        ← página oficial da edição
+//   /vivasuperia/jurema/marco-2027/explicada.html ← variante de teste (noindex)
+// Fonte = repo superia-site (local). Depois: node scripts/mapas-publicar.mjs
+// Uso: node scripts/vivasuperia-montar.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ORIGEM = path.resolve('..', 'superia-site');
+const DESTINO = path.resolve('hostinger-extra', 'vivasuperia');
+const DOMINIO = 'https://a6producoes.com.br';
+
+const PAGINAS = ['index.html', 'jurema/marco-2027/index.html', 'jurema/marco-2027/explicada.html'];
+const FIXOS = ['style.css', 'script.js', 'data.js', 'rastreio-lp.js', 'jurema/marco-2027/edicao.css'];
+
+fs.rmSync(DESTINO, { recursive: true, force: true });
+const copiar = (rel, conteudo) => {
+  const alvo = path.join(DESTINO, rel);
+  fs.mkdirSync(path.dirname(alvo), { recursive: true });
+  if (conteudo !== undefined) fs.writeFileSync(alvo, conteudo);
+  else fs.copyFileSync(path.join(ORIGEM, rel), alvo);
+};
+
+// endereços: orafamartinelli.com.br/vivasuperia/... → a6producoes.com.br/vivasuperia/... (o /grupo fica: é o link fixo com robô)
+function trocar(html) {
+  return html
+    .replace(/https:\/\/orafamartinelli\.com\.br\/vivasuperia(?!\/grupo)/g, `${DOMINIO}/vivasuperia`)
+    .replace(/(a6producoes\.com\.br\/vivasuperia\/jurema\/marco-2027)(?=["'])/g, '$1/') // Apache quer a barra final
+    .replace(/data-vercel-base="\/vivasuperia"/g, 'data-vercel-base="off"'); // Vercel Analytics não existe fora da Vercel
+}
+
+const textos = [];
+for (const p of PAGINAS) { const h = trocar(fs.readFileSync(path.join(ORIGEM, p), 'utf8')); copiar(p, h); textos.push(h); }
+for (const f of FIXOS) { copiar(f); textos.push(fs.readFileSync(path.join(ORIGEM, f), 'utf8')); }
+
+// atalho /vivasuperia/jurema/ → edição atual (bio, grupos)
+copiar('jurema/index.html', `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=/vivasuperia/jurema/marco-2027/">
+<link rel="canonical" href="${DOMINIO}/vivasuperia/jurema/marco-2027/">
+<script>location.replace('/vivasuperia/jurema/marco-2027/' + location.search + location.hash);</script>
+<title>Viva Superia – Jurema</title></head>
+<body><a href="/vivasuperia/jurema/marco-2027/">Viva Superia – Jurema Águas Quentes</a></body></html>
+`);
+
+// fotos: a pasta web inteira (caminhos montados no JS) + o que as páginas/CSS citam fora dela
+const assets = new Set();
+const andar = d => { for (const e of fs.readdirSync(path.join(ORIGEM, d), { withFileTypes: true })) { const r = `${d}/${e.name}`; e.isDirectory() ? andar(r) : assets.add(r); } };
+andar('assets/photos/web');
+for (const t of textos) for (const m of t.matchAll(/assets\/[A-Za-z0-9_\-\/.]+\.(?:jpe?g|png|webp|svg|ico|gif|mp4|woff2?)/g)) assets.add(m[0]);
+let faltam = 0;
+for (const a of assets) {
+  if (fs.existsSync(path.join(ORIGEM, a))) copiar(a);
+  else { faltam++; console.log('FALTA', a); }
+}
+for (const extra of ['assets/favicon.ico', 'assets/apple-touch-icon.png', 'assets/icon-512.png']) if (fs.existsSync(path.join(ORIGEM, extra))) copiar(extra);
+
+let n = 0, bytes = 0;
+const contar = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const c = path.join(d, e.name); if (e.isDirectory()) contar(c); else { n++; bytes += fs.statSync(c).size; } } };
+contar(DESTINO);
+console.log(`pacote vivasuperia: ${n} arquivos, ${(bytes / 1048576).toFixed(1)} MB${faltam ? `, ${faltam} citados que não existem` : ''}`);
