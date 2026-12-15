@@ -43,6 +43,26 @@ const js = fs.readFileSync(app, 'utf8');
 const VELHO = "API_VIVO = 'api/disponibilidade'";
 if (!js.includes(VELHO)) throw new Error('app.js: API_VIVO mudou, revisar');
 fs.writeFileSync(app, js.replace(VELHO, "API_VIVO = 'https://orafamartinelli.com.br/ao-vivo/sextou-bb/disponibilidade'"));
+// medição da A6 (GA4 + pixel) e extras em mapas-extras/sextou-bb/ (medicao.js, musica.js, trilha)
+const EXTRAS = path.resolve('mapas-extras/sextou-bb');
+for (const f of fs.readdirSync(EXTRAS, { recursive: true })) {
+  const de = path.join(EXTRAS, f); if (fs.statSync(de).isDirectory()) continue;
+  fs.mkdirSync(path.dirname(path.join(DESTINO, f)), { recursive: true }); fs.copyFileSync(de, path.join(DESTINO, f));
+}
+{
+  let h = fs.readFileSync(idx, 'utf8');
+  const tags = [`<script src="medicao.js?v=${carimbo}" defer></script>`];
+  if (fs.existsSync(path.join(EXTRAS, 'musica.js'))) tags.push(`<script src="musica.js?v=${carimbo}" defer></script>`);
+  const RASTREIO = /(<script src="rastreio-lp\.js[^>]*><\/script>)/;
+  if (!RASTREIO.test(h)) throw new Error('index.html: não achei o rastreio-lp para pendurar a medição');
+  h = h.replace(RASTREIO, `$1\n${tags.join('\n')}`);
+  fs.writeFileSync(idx, h);
+  // gancho: toda vez que o app grava o lugar/setor no endereço, avisa a medição
+  const GANCHO = 'function gravaHash(h) {';
+  const j = fs.readFileSync(app, 'utf8');
+  if (!j.includes(GANCHO)) throw new Error('app.js: gravaHash mudou, revisar gancho da medição');
+  fs.writeFileSync(app, j.replace(GANCHO, `${GANCHO} try { window.A6Medir && window.A6Medir(h); } catch (e) { }`));
+}
 // cópia de emergência (plano B do app) = leitura ao vivo de agora, não a do repositório da origem
 const vivo = await (await fetch('https://orafamartinelli.com.br/ao-vivo/sextou-bb/disponibilidade?t=' + Date.now())).json();
 if (vivo?.lugares) { delete vivo.atrasado; fs.writeFileSync(path.join(DESTINO, 'disponibilidade.json'), JSON.stringify(vivo)); }
