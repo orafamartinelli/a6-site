@@ -47,10 +47,11 @@ for (const [nome, vp] of [['pc', { width: 1366, height: 860 }], ['celular', { wi
 console.log('\n[comprar online] motor com códigos intactos');
 {
   const { ctx, page } = await nova({ width: 1366, height: 860 });
-  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.goto(BASE + '?utm_source=facebook&utm_campaign=jurema-leads&utm_content=video1', { waitUntil: 'networkidle' });
   const [aba] = await Promise.all([ctx.waitForEvent('page'), page.click('.final-cta [data-comprar]')]);
   await aba.waitForLoadState();
   const u = aba.url();
+  ok(u.includes('utm_term=facebook_jurema-leads_video1'), 'utm_term leva a origem do anúncio');
   ok(u.startsWith('https://reservas.juremaaguasquentes.com.br/hotels?') && u.endsWith(HASH), 'motor do hotel com # da agência idêntico');
   ok(u.includes('utm_campaign=jurema-marco-2027') && u.includes('utm_content=comprar-online-final'), 'utm com o botão clicado');
   await ctx.close();
@@ -69,8 +70,12 @@ console.log('\n[medição + barra do celular]');
   ok(aba.url().includes('utm_content=comprar-online-barra'), 'barra → motor');
   await aba.close();
   await page.waitForTimeout(900);
+  await page.evaluate(() => { document.querySelectorAll('a[href^="tel:"], a[href*="wa.me"]').forEach(a => a.addEventListener('click', e => e.preventDefault())); });
+  await page.click('footer [data-rastreio-cta="ligar-0800-rodape"]');
+  await page.click('.final-cta [data-rastreio-cta="ligar-0800-final"]');
+  await page.waitForTimeout(900);
   const rot = rastreio.filter(e => e.evento === 'cta').map(e => e.rotulo);
-  for (const r of ['consultor-hero', 'comprar-online-barra']) ok(rot.includes(r), `clique medido: ${r}`);
+  for (const r of ['consultor-hero', 'comprar-online-barra', 'ligar-0800-rodape', 'ligar-0800-final']) ok(rot.includes(r), `clique medido: ${r}`);
   ok(rastreio.length > 0 && rastreio.every(e => e.site === 'vivasuperia-site-teste'), 'medição grava (teste separado)');
   ok(rastreio.some(e => (e.pagina || '').startsWith('/vivasuperia/jurema/marco-2027')), 'medição com a página certa');
   await ctx.close();
