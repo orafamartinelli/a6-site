@@ -9,6 +9,18 @@ import { execFileSync } from 'node:child_process';
 const MAPAS = JSON.parse(fs.readFileSync('wp-plugin/mapas.json', 'utf8')); // [{slug, api}]
 const SAIDA = path.resolve('wp-plugin/pacotes');
 const CHAVE = JSON.parse(fs.readFileSync('C:/Users/User/Documents/projetos/.credentials/a6-mapas.json', 'utf8')).chave_sync;
+// trava entre sessões: em 15/12/2026 duas publicaram no mesmo minuto e o catálogo de uma apagou a versão da outra
+const TRAVA = path.resolve('.mapas-publicar.trava');
+for (let i = 0; ; i++) {
+  try { fs.mkdirSync(TRAVA); break; } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    if (Date.now() - fs.statSync(TRAVA).mtimeMs > 6 * 60e3) { fs.rmSync(TRAVA, { recursive: true, force: true }); continue; }   // sobra de publicação que caiu
+    if (!i) console.log('outra publicação em andamento, esperando a vez…');
+    if (i > 80) throw new Error('outra publicação não terminou em 6 min');
+    await new Promise(r => setTimeout(r, 5000));
+  }
+}
+process.on('exit', () => fs.rmSync(TRAVA, { recursive: true, force: true }));
 const versao = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 19).replace(/[-:T]/g, '');
 
 fs.rmSync(SAIDA, { recursive: true, force: true });
@@ -44,5 +56,11 @@ console.log(rotas);
 
 execFileSync('npx', ['wrangler', 'pages', 'deploy', SAIDA, '--project-name', 'a6-mapas-pacotes', '--branch', 'main', '--commit-dirty=true'], { stdio: 'inherit', shell: true });
 
-const r = await fetch(`https://a6producoes.com.br/?a6-mapas-sync=${CHAVE}&t=${Date.now()}`);
-console.log('sincronização:', r.status, await r.text());
+// o catálogo novo leva alguns segundos para aparecer: repete até o site instalar (ou já ter) a versão publicada agora
+for (let i = 1; i <= 10; i++) {
+  const txt = await (await fetch(`https://a6producoes.com.br/?a6-mapas-sync=${CHAVE}&t=${Date.now()}`)).text();
+  const alvo = SO ? [SO] : MAPAS.map(m => m.slug);
+  if (alvo.every(s => txt.split('\n').some(l => l.startsWith(s + ':') && l.includes(versao)))) { console.log('sincronização ok:', txt.trim()); break; }
+  if (i === 10) { console.log('sincronização NÃO confirmou a versão', versao, '→', txt.trim()); process.exitCode = 1; }
+  else await new Promise(r => setTimeout(r, 6000));
+}

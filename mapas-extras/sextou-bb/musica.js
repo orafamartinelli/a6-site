@@ -21,11 +21,14 @@
   var vooPendente = !location.hash && !Q.has('semIntro') && !Q.has('semEspera');   // mesma regra do app.js
   var toque = matchMedia('(pointer: coarse)').matches;
   var atual = Math.floor(Math.random() * FAIXAS.length);
-  var audio = new Audio(); audio.preload = 'auto'; audio.volume = 0.55; audio.src = FAIXAS[atual].src;
+  var audio = new Audio(); audio.preload = 'none'; audio.volume = 0.55; audio.src = FAIXAS[atual].src;
+  // a música (2,5 MB) só começa a baixar quando o mapa está pronto, para não disputar a internet com ele (o play baixa na hora)
+  var esperaMapa = setInterval(function () { if (!window.MAPA && !liberado) return; clearInterval(esperaMapa); if (!liberado && audio.paused) { audio.preload = 'auto'; audio.load(); } }, 300);
   audio.addEventListener('ended', function () { atual = (atual + 1) % FAIXAS.length; audio.src = FAIXAS[atual].src; aplica(); });
   var liberado = false, videoComSom = false, entrada = null;
   var medir = function (acao) { try { window.A6MedirMusica && window.A6MedirMusica(acao, FAIXAS[atual].nome); } catch (e) {} };
-  function soltaVoo() { window.A6_SOLTAR = true; try { window.MAPA && window.MAPA.soltaVoo && window.MAPA.soltaVoo(); } catch (e) {} }
+  var soltou = false;
+  function soltaVoo() { if (vooPendente && !soltou) { soltou = true; try { window.A6MedirDrone && window.A6MedirDrone('soltou'); } catch (e) {} } window.A6_SOLTAR = true; try { window.MAPA && window.MAPA.soltaVoo && window.MAPA.soltaVoo(); } catch (e) {} }
 
   var css = document.createElement('style');
   css.textContent = '#musicaBtn{margin-left:auto;margin-right:10px;width:34px;height:34px;flex:0 0 34px;border-radius:50%;border:1px solid rgba(255,255,255,.28);' +

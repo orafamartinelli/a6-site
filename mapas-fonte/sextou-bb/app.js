@@ -57,7 +57,7 @@ let carregados = 0; const TOTAL_CARGA = 8;
 const progresso = () => { carregados++; $('carregaBarra').style.width = Math.min(100, carregados / TOTAL_CARGA * 100).toFixed(0) + '%'; };
 
 await Promise.all(['600', '700', '800', '900'].map(w => document.fonts.load(`${w} 40px Montserrat`)));
-const levels = await (await fetch('assets/levels.json')).json(); progresso();
+const levels = await (await fetch('assets/levels.json?v=2')).json(); progresso();
 const treeList = await (await fetch('assets/trees.json')).json(); progresso();
 const texLoader = new THREE.TextureLoader();
 const loadTex = u => new Promise((res, rej) => texLoader.load(u, t => { progresso(); res(t); }, undefined, rej));
@@ -253,57 +253,86 @@ function insideEvent(wx, wz, pad) { // pavilion footprint (+ paver strips)
 }
 
 // ---------------------------------------------------------------- casas do condomínio em 3D (15/12/2026, pedido do Rafa)
-// assets/casas.json sai de scripts/sextou-casas.py (telhados detectados no satélite z17): [x, z, larg, prof, ang, alt, r, g, b]
+// assets/casas.json sai de scripts/sextou-casas.py (telhados detectados no satélite z17, alinhados à rua):
+// [x, z, larg, prof, ang, alt, r, g, b, tipo] · tipo 0 = laje com platibanda, 1 = telhado com caimento.
+// Um mesh só: telhado = a própria foto do satélite; paredes com janelas que acendem ao anoitecer.
 try {
-  const casas = await (await fetch('assets/casas.json')).json();
-  const L17 = levels['17'], T17 = texs[3];
-  const wp = [], wn = [], wc = [], rp = [], ru = [];
-  const c = new THREE.Color(), parede = new THREE.Color(0xeae3d6);
-  for (const [x, z, w, d, a, h, r, g, b] of casas) {
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const P = (u, v) => [x + u * ca - v * sa, z + u * sa + v * ca];
-    const q = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)];
-    // parede: clara, puxando um pouco a cor do telhado
-    c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).lerp(parede, 0.7);
-    for (let i = 0; i < 4; i++) {
-      const [x0, z0] = q[i], [x1, z1] = q[(i + 1) % 4];
-      const nx = z1 - z0, nz = -(x1 - x0), nl = Math.hypot(nx, nz) || 1;
-      // garante normal para fora
-      const sx = (x0 + x1) / 2 - x, sz = (z0 + z1) / 2 - z, sg = (nx * sx + nz * sz) < 0 ? -1 : 1;
-      const k = 0.82 + 0.18 * Math.abs(nx / nl);  // faces viradas p/ leste/oeste um pouco mais claras
-      const tri = [[x0, 0, z0], [x1, 0, z1], [x1, h, z1], [x0, 0, z0], [x1, h, z1], [x0, h, z0]];
-      if (sg < 0) tri.reverse();
-      for (const v of tri) { wp.push(...v); wn.push(sg * nx / nl, 0, sg * nz / nl); wc.push(c.r * k, c.g * k, c.b * k); }
-    }
-    // telhado: a própria foto do satélite (um palmo maior que a parede = beiral)
-    const qb = [P(-w / 2 - .35, -d / 2 - .35), P(w / 2 + .35, -d / 2 - .35), P(w / 2 + .35, d / 2 + .35), P(-w / 2 - .35, d / 2 + .35)];
-    const ord = [0, 2, 1, 0, 3, 2];
-    // ordem que deixa a face virada para cima
-    const cr = (qb[1][0] - qb[0][0]) * (qb[2][1] - qb[0][1]) - (qb[1][1] - qb[0][1]) * (qb[2][0] - qb[0][0]);
-    for (const i of (cr > 0 ? ord : [0, 1, 2, 0, 2, 3])) {
-      const [vx, vz] = qb[i]; rp.push(vx, h, vz);
-      ru.push((vx - L17.left) / L17.size, 1 - (vz - L17.top) / L17.size);
-    }
-  }
-  const gw = new THREE.BufferGeometry();
-  gw.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
-  gw.setAttribute('normal', new THREE.Float32BufferAttribute(wn, 3));
-  gw.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
-  const gr = new THREE.BufferGeometry();
-  gr.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  gr.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); gr.setAttribute('normal', new THREE.Float32BufferAttribute(rp.map((_, i) => i % 3 == 1 ? 1 : 0), 3));
-  // mesma "cor de foto" do chão (gFS): sem luz da cena, com o mesmo entardecer/neblina
-  const wVS = `attribute vec3 color; varying vec3 vC; varying vec3 vW; void main(){ vC=color; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-  const wFS = `uniform vec3 fogCol; uniform float fogDen; uniform vec3 camPos; uniform float dusk; uniform vec3 tint; uniform vec3 grade;
-    varying vec3 vC; varying vec3 vW;
-    void main(){ vec3 c=vC*grade*mix(vec3(1.),tint,dusk); c*=.72+.28*smoothstep(0.,6.,vW.y);
-      float d=length(vW-camPos); float fd=fogDen*d; float f=1.-exp(-fd*fd); gl_FragColor=vec4(mix(c,fogCol,f),1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`;
-  const mw = new THREE.Mesh(gw, new THREE.ShaderMaterial({ uniforms: gU, vertexShader: wVS, fragmentShader: wFS, side: THREE.DoubleSide }));
-  const mr = new THREE.Mesh(gr, new THREE.ShaderMaterial({ uniforms: { map: { value: T17 }, feather: { value: 0 }, detail: { value: 0 }, ...gU }, vertexShader: gVS, fragmentShader: gFS, side: THREE.DoubleSide }));
-  mw.frustumCulled = mr.frustumCulled = false; scene.add(mw, mr); window._casas = [mw, mr];
+  const casas = await (await fetch('assets/casas.json?v=2')).json();
+  const L17 = levels['17'], pos = [], uv = [], cor = [], dado = [];   // dado = (célula ao longo da parede, y, semente, modo) modo 0 parede c/ janela · 1 telhado · 2 liso
+  const SOL = V3(-.55, .62, .56).normalize(), n = V3(), e1 = V3(), e2 = V3(), c = new THREE.Color(), parede = new THREE.Color(0xf1ebe0);
+  const tri = (a, b, d, dir, rgb, modo, da, db, dd, seed) => {   // dir = para onde a face olha (garante a sombra certa)
+    n.crossVectors(e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), e2.set(d[0] - a[0], d[1] - a[1], d[2] - a[2])).normalize();
+    if (n.x * dir[0] + n.y * dir[1] + n.z * dir[2] < 0) n.negate();
+    const luz = .62 + .42 * Math.max(0, n.dot(SOL));
+    [[a, da], [b, db], [d, dd]].forEach(([p, q]) => {
+      pos.push(p[0], p[1], p[2]); uv.push((p[0] - L17.left) / L17.size, 1 - (p[2] - L17.top) / L17.size);
+      cor.push(rgb.r * luz, rgb.g * luz, rgb.b * luz); dado.push(q[0], q[1], seed, modo);
+    });
+  };
+  const quad = (a, b, d, e, dir, rgb, modo, q, seed) => { tri(a, b, d, dir, rgb, modo, q[0], q[1], q[2], seed); tri(a, d, e, dir, rgb, modo, q[0], q[2], q[3], seed); };
+  const Z4 = [[0, 0], [0, 0], [0, 0], [0, 0]], branco = new THREE.Color(1, 1, 1);
+  casas.forEach(([x, z, w, d, a, h, r, g, b, tipo], k) => {
+    const ca = Math.cos(a), sa = Math.sin(a), seed = (k * .61803) % 1;
+    const P = (u, v, y) => [x + u * ca - v * sa, y, z + u * sa + v * ca], D = (u, v) => [u * ca - v * sa, 0, u * sa + v * ca], UP = [0, 1, 0];
+    c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).lerp(parede, .72);
+    // volume = caixa de paredes + cobertura
+    const volume = (u0, u1, v0, v1, y0, y1, caido) => {
+      const lado = (A, B, dir, len) => { const m = Math.max(1, Math.round(len / 3.4)); quad([...A.slice(0, 1), y0, A[2]], [B[0], y0, B[2]], [B[0], y1, B[2]], [A[0], y1, A[2]], dir, c, 0, [[0, y0], [m, y0], [m, y1], [0, y1]], seed); };
+      lado(P(u0, v0, 0), P(u1, v0, 0), D(0, -1), u1 - u0); lado(P(u0, v1, 0), P(u1, v1, 0), D(0, 1), u1 - u0);
+      lado(P(u0, v0, 0), P(u0, v1, 0), D(-1, 0), v1 - v0); lado(P(u1, v0, 0), P(u1, v1, 0), D(1, 0), v1 - v0);
+      if (caido) {   // quatro águas, com beiral
+        const o = .55, A = P(u0 - o, v0 - o, y1), B = P(u1 + o, v0 - o, y1), C = P(u1 + o, v1 + o, y1), E = P(u0 - o, v1 + o, y1);
+        const lu = u1 - u0, lv = v1 - v0, mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, topo = y1 + Math.min(lu, lv) * .24, s = Math.abs(lu - lv) / 2;
+        const M = lu > lv ? P(mu - s, mv, topo) : P(mu, mv - s, topo), N = lu > lv ? P(mu + s, mv, topo) : P(mu, mv + s, topo);
+        const T = (p, q, o2, dir) => tri(p, q, o2, [dir[0], 1, dir[2]], branco, 1, Z4[0], Z4[0], Z4[0], seed), Q = (p, q, o2, o3, dir) => quad(p, q, o2, o3, [dir[0], 1, dir[2]], branco, 1, Z4, seed);
+        if (lu > lv) { Q(A, B, N, M, D(0, -1)); Q(E, C, N, M, D(0, 1)); T(A, E, M, D(-1, 0)); T(B, C, N, D(1, 0)); }
+        else { Q(A, E, N, M, D(-1, 0)); Q(B, C, N, M, D(1, 0)); T(A, B, M, D(0, -1)); T(E, C, N, D(0, 1)); }
+      } else {       // laje rebaixada + borda clara da platibanda
+        const i = .38, yl = y1 - .45;
+        quad(P(u0, v0, yl), P(u1, v0, yl), P(u1, v1, yl), P(u0, v1, yl), UP, branco, 1, Z4, seed);
+        const O = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], I = [[u0 + i, v0 + i], [u1 - i, v0 + i], [u1 - i, v1 - i], [u0 + i, v1 - i]];
+        for (let q = 0; q < 4; q++) { const p = (q + 1) % 4; quad(P(...O[q], y1), P(...O[p], y1), P(...I[p], y1), P(...I[q], y1), UP, c, 2, Z4, seed);
+          quad(P(...I[q], yl), P(...I[p], yl), P(...I[p], y1), P(...I[q], y1), D((u0 + u1) / 2 - (I[q][0] + I[p][0]) / 2, (v0 + v1) / 2 - (I[q][1] + I[p][1]) / 2), c, 2, Z4, seed); }
+      }
+    };
+    const W = w / 2, H = d / 2;
+    if (h > 5) {     // sobrado: térreo inteiro + andar de cima menor, puxado para um lado
+      volume(-W, W, -H, H, 0, 3.4, false);
+      const corte = .62 + .2 * seed, f = k % 4;
+      volume(f === 0 ? W - w * corte : -W, f === 1 ? -W + w * corte : W, f === 2 ? H - d * corte : -H, f === 3 ? -H + d * corte : H, 2.95, h, false);
+    } else volume(-W, W, -H, H, 0, h, !!tipo);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('cor', new THREE.Float32BufferAttribute(cor, 3)); g.setAttribute('dado', new THREE.Float32BufferAttribute(dado, 4));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: texs[3] }, ...gU },
+    vertexShader: `attribute vec3 cor; attribute vec4 dado; varying vec3 vC; varying vec4 vD; varying vec2 vUv; varying vec3 vW;
+      void main(){ vC=cor; vD=dado; vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 fogCol,camPos,tint,grade; uniform float fogDen,dusk,sat;
+      varying vec3 vC; varying vec4 vD; varying vec2 vUv; varying vec3 vW;
+      float h1(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55); }
+      void main(){
+        vec3 noite=mix(vec3(1.),tint,dusk), c; float modo=floor(vD.w+.5);
+        if(modo==1.){ c=texture2D(map,vUv).rgb; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat)*vC*grade*noite; }
+        else { c=vC*grade*noite;
+          if(modo==0.){
+            float andar=floor(vD.y/3.1), cel=floor(vD.x), y=vD.y-andar*3.1; vec2 q=vec2(fract(vD.x),y);
+            vec2 aa=vec2(fwidth(vD.x),fwidth(vD.y))+1e-4; float s=h1(vec3(cel,andar,vD.z*91.));
+            float larg=mix(.2,.36,s), baixo=s>.72?.15:1.;   // algumas são portas de vidro até o chão
+            float j=smoothstep(larg+aa.x,larg-aa.x,abs(q.x-.5))*smoothstep(baixo-aa.y,baixo+aa.y,q.y)*smoothstep(2.35+aa.y,2.35-aa.y,q.y);
+            j*=step(.16,s)*(1.-smoothstep(.35,1.1,max(aa.x,aa.y*.5)));
+            float acesa=step(.5,h1(vec3(cel+3.,andar,vD.z*57.)))*smoothstep(.3,.62,dusk);
+            vec3 vidro=mix(vec3(.07,.085,.10)*mix(1.,.6,dusk),vec3(1.25,.78,.34),acesa);
+            c=mix(c,vidro,j);
+          }
+          c*=.8+.2*smoothstep(0.,2.2,vW.y);
+        }
+        float d=length(vW-camPos), fd=fogDen*d; c=mix(c,fogCol,1.-exp(-fd*fd));
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+  m.frustumCulled = false; scene.add(m); window._casas = m;
 } catch (e) { console.warn('casas 3D', e); }
 
 // ---------------------------------------------------------------- textures (canvas)
@@ -744,7 +773,7 @@ const CATS = {
 const SETORES = {
   lounge: { nome: 'Lounges', um: 'Lounge', pessoas: 12, cor: '#e09b1f', txt: 'Lounge reservado para 12 pessoas, com garçons e banheiros exclusivos. A compra de 1 lounge inclui 12 ingressos.' },
   bistro: { nome: 'Bistrôs', um: 'Bistrô', pessoas: 6, cor: '#d880b4', txt: 'Mesa alta para 6 pessoas, com atendimento de garçons e banheiros exclusivos. A compra de 1 bistrô inclui 6 ingressos.' },
-  vip:    { nome: 'Área VIP', um: 'Área VIP', pessoas: 1, cor: '#7cc46a', txt: 'Pista em frente ao palco, com bares e banheiros exclusivos. Ingresso individual.' },
+  vip:    { nome: 'Área VIP', um: 'Área VIP', pessoas: 1, cor: '#7cc46a', txt: 'Pista no fundo do salão, atrás dos lounges e bistrôs, com bares e banheiros exclusivos. Ingresso individual.' },
 };
 // categoria de cada lugar segundo o Vai de Ingresso em 11/12 (atualizada pelos dados ao vivo)
 const catInicial = (tipo, n) => {
@@ -1066,6 +1095,9 @@ function resumoSetor(setor, cat) {
   const lista = lugares.filter(x => setorDe(x) === setor && (!cat || x.cat === cat));
   return { total: lista.length, livres: lista.filter(x => x.estado === 'livre').length, primeiro: lista.find(x => x.estado === 'livre') || lista[0] };
 }
+// selo de "acabando": no máximo 10 livres E menos de 40% do setor. Número sempre real, do Vai de Ingresso.
+const acabando = r => !!(r && comVendas && r.livres > 0 && r.livres <= 10 && r.livres / r.total < .4);
+const txtAcabando = r => r.livres === 1 ? 'Último livre' : r.livres <= 3 ? `Últimos ${r.livres}` : `Restam só ${r.livres}`;
 let vistaDoSetor = null, setorAtual = null;
 // enquadra um conjunto de lugares (o "zoom no setor" dos mapas de estádio)
 function enquadra(lista, ms = 1500) {
@@ -1091,7 +1123,7 @@ function escolheSetor(chave, soLivres = false, voar = true) {
   if (setor === 'vip') {
     filtro = null;
     const C = CATS.vip;
-    preenche({ cat: 'vip', titulo: 'Área VIP', sub: 'Pista em frente ao palco · bares e banheiros exclusivos', porPessoa: C.preco, pessoas: 1,
+    preenche({ cat: 'vip', titulo: 'Área VIP', sub: 'Pista no fundo do salão · bares e banheiros exclusivos', porPessoa: C.preco, pessoas: 1,
       texto: 'Ingresso individual, sem lugar marcado.', comprar: { txt: 'Comprar no Vai de Ingresso', href: linkVenda('area-vip') } });
     vistaDoSetor = { pos: LW(-3, 1.7, VIP0 + 1.5), alvo: LW(STAGE_LOOK.x, STAGE_LOOK.y, STAGE_LOOK.z) };
     pinta(); entraNoOlho();
@@ -1102,7 +1134,7 @@ function escolheSetor(chave, soLivres = false, voar = true) {
   const preco = C ? C.preco : Math.min(...Object.values(CATS).filter(c => c.setor === setor).map(c => c.preco));
   preenche({ cat: cat || setor, titulo: C ? C.nome : S.nome,
     sub: comVendas ? (r.livres ? `${r.livres} de ${r.total} livres agora` : `Todos os ${r.total} reservados`) : `${r.total} ${S.nome.toLowerCase()}`,
-    estado: comVendas ? (r.livres ? { cls: 'livre', txt: `${CELULAR ? 'Toque' : 'Clique'} num ${S.um.toLowerCase()} amarelo para ver a sua vista` } : { cls: 'ocupado', txt: 'Esgotado' }) : null,
+    estado: comVendas ? (r.livres ? { cls: 'livre' + (acabando(r) ? ' pouco' : ''), txt: `${acabando(r) ? txtAcabando(r) + '. ' : ''}${CELULAR ? 'Toque' : 'Clique'} num ${S.um.toLowerCase()} amarelo para ver a sua vista` } : { cls: 'ocupado', txt: 'Esgotado' }) : null,
     porPessoa: preco, pessoas: S.pessoas,
     total: (C ? `${S.um} completo (${S.pessoas} ingressos): ` : `${S.um} a partir de `) + `<b>${reais(preco * S.pessoas)}</b>`,
     texto: S.txt, comprar: { txt: 'Comprar no Vai de Ingresso', href: linkVenda(cat || setor) } });
@@ -1174,7 +1206,7 @@ function montaPainel() {
       const r = setor === 'vip' ? null : resumoSetor(setor, k);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'setor'; b.dataset.chave = k; b.style.setProperty('--c', c.cor);
       const liv = !r ? 'Ingresso individual · sem lugar marcado' : !comVendas ? `${r.total} ${SETORES[setor].nome.toLowerCase()}` : r.livres ? `${r.livres} de ${r.total} livres` : 'Esgotado';
-      b.innerHTML = `<i></i><span><b>${c.nome}</b><small class="${r && comVendas && !r.livres ? 'zero' : ''}">${liv}</small></span><span class="p">${reais(c.preco)}<small>${setor === 'vip' ? 'ingresso' : '/pessoa'}</small></span>`;
+      b.innerHTML = `<i></i><span><b>${c.nome}</b><small class="${r && comVendas && !r.livres ? 'zero' : ''}">${acabando(r) ? `<em class="selo">${txtAcabando(r)}</em>` : liv}</small></span><span class="p">${reais(c.preco)}<small>${setor === 'vip' ? 'ingresso' : '/pessoa'}</small></span>`;
       b.onclick = () => escolheSetor(k); g.appendChild(b);
     }
     box.appendChild(g);
@@ -1185,10 +1217,10 @@ function montaPainel() {
     const a = document.createElement('button'); a.type = 'button'; a.className = 'cartao'; a.style.setProperty('--c', c.cor);
     const liv = !r ? 'Ingresso individual' : !comVendas ? `${r.total} ${S.nome.toLowerCase()}` : r.livres ? `● ${r.livres} livres agora` : 'Esgotado';
     const vip = c.setor === 'vip';
-    a.innerHTML = `<b>${c.nome}</b><small>${vip ? 'Pista em frente ao palco' : `${S.um} para ${S.pessoas} pessoas`}</small>` +
+    a.innerHTML = `<b>${c.nome}</b><small>${vip ? 'Pista no fundo do salão' : `${S.um} para ${S.pessoas} pessoas`}</small>` +
       `<span class="v">${reais(c.preco)} <span>${vip ? '/ingresso' : '/pessoa'}</span></span>` +
       `<span class="tot">${vip ? (c.lote || '') : `${S.um} completo <b>${reais(c.preco * S.pessoas)}</b>${c.lote ? ' <i>· ' + c.lote + '</i>' : ''}`}</span>` +
-      `<span class="liv ${r && comVendas && !r.livres ? 'zero' : ''}">${liv}</span>`;
+      `<span class="liv ${r && comVendas && !r.livres ? 'zero' : ''}">${acabando(r) ? `<em class="selo">${txtAcabando(r)}</em>` : liv}</span>`;
     a.onclick = () => { document.querySelector('.mapa').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => escolheSetor(k), 400); };
     cards.appendChild(a);
   }
@@ -1297,7 +1329,7 @@ function quadro() {
     document.body.classList.toggle('introAviso', tIntro > 3.6 && tIntro < 5.6);
     if (tIntro > 5.0 && cob.para === 1) abreCobertura(true);
     if (tIntro > 5.0) tM = 18.4 + (tIntro - 5.0);
-    if (tIntro >= INTRO_FIM) terminaIntro();
+    if (tIntro >= INTRO_FIM) { terminaIntro(); window.A6MedirDrone?.('completo'); }
   } else {
     if (voo) {
       const k = eio(clamp((performance.now() - voo.t0) / voo.ms));

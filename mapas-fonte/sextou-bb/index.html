@@ -22,6 +22,23 @@
 <meta name="theme-color" content="#0b2340">
 <link rel="icon" href="assets/logo.png">
 <link rel="preload" href="vendor/fonts/montserrat-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/"
+} }
+</script>
+<!-- adianta os downloads do mapa (sem isto as fotos só começavam depois do three.js); as URLs têm de ser iguais às do app.js -->
+<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./vendor/OrbitControls.js">
+<link rel="modulepreload" href="./vendor/BufferGeometryUtils.js">
+<link rel="modulepreload" href="app.js?v=a6-mxp1d4dm">
+<script>
+(function(){var m=matchMedia('(max-width: 900px), (pointer: coarse)').matches?'_m':'';
+function p(u,t){var l=document.createElement('link');l.rel='preload';l.as=t;l.crossOrigin='anonymous';l.href=u;document.head.appendChild(l)}
+['levels.json?v=2','trees.json','casas.json?v=2'].forEach(function(u){p('assets/'+u,'fetch')});
+['12','14','16','17','18'].forEach(function(z){p('assets/sat_z'+z+m+'.webp','image')});})();
+</script>
 <script src="rastreio-lp.js?v=20261211a" data-site="a6-sextou-bb-mapa" data-vercel-base="off" defer></script>
 <script src="medicao.js?v=mxp1d4dm" defer></script>
 <script src="musica.js?v=mxp1d4dm" defer></script>
@@ -127,6 +144,8 @@ body.intro .painel,body.intro .ctrl,body.intro .dica,body.intro .ficha{opacity:0
 .setor b{display:block;font:800 14px var(--f)}
 .setor small{display:block;color:var(--sub);font:600 11.5px var(--f);margin-top:2px}
 .setor small.zero{color:#ff9b8a}
+.selo{display:inline-block;font:800 11px var(--f);font-style:normal;color:#fff;background:#d6402b;border-radius:999px;padding:3px 9px;letter-spacing:.01em}
+.ficha .estado.pouco{color:#c2331f}.ficha .estado.pouco i{background:#d6402b}
 .setor .p{font:900 14px var(--f);color:var(--ouro);text-align:right;font-variant-numeric:tabular-nums}
 .setor .p small{color:var(--sub);font:600 10px var(--f);text-align:right}
 .setor:hover,.setor[aria-pressed=true]{background:rgba(255,255,255,.13);border-color:var(--c)}
@@ -271,15 +290,10 @@ body.olho .olhoBarra{opacity:1;transform:translate(-50%,0)}
   .zoom button{width:40px;height:38px;font-size:17px}
   .pilula{font-size:11px;padding:6px 11px}
   .coberto{padding:8px 12px;font-size:11px}
+  body:not(.olho) .aviso{top:auto;bottom:78px;font-size:12px;z-index:9}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<script type="importmap">
-{ "imports": {
-  "three": "./vendor/three.module.min.js",
-  "three/addons/": "./vendor/"
-} }
-</script>
 </head>
 <body class="intro">
 <header class="topo">

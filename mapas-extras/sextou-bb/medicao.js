@@ -3,11 +3,14 @@
  * Copiado para a pasta do mapa por scripts/sextou-bb-baixar.mjs; o app.js chama window.A6Medir(hash)
  * sempre que a pessoa abre um lugar (l12, b5) ou um setor (lounge, lounge-black, vip...).
  *
+ * 🚨 Nome novo de evento no Supabase precisa entrar no CHECK lp_eventos_evento_check, senão o banco recusa CALADO.
+ *
  * Eventos (GA4 / pixel / Supabase):
  *   ver_setor        / —               / setor
  *   ver_lugar        / ViewContent     / lugar      (valor = lugar completo em R$)
  *   clique_ingresso  / InitiateCheckout/ ingresso   (de onde clicou: topo, rodapé, ficha do lugar...)
  *   musica           / —               / musica     (ligou | desligou)
+ *   drone            / —               / drone      (soltou | completo)
  *   pular_intro, busca, video_som, link_lugar (copiou o link de um lugar)
  */
 (function () {
@@ -92,4 +95,6 @@
 
   // acao: tocou_sozinha | entrou_com_som | entrou_sem_som | ligou | desligou
   window.A6MedirMusica = function (acao, faixa) { ga('musica', { acao: acao, faixa: faixa }); lp('musica', null, acao); };
+  // acao: soltou (clicou no play da entrada) | completo (viu o voo até o fim); pular_intro já é medido no botão
+  window.A6MedirDrone = function (acao) { ga('drone', { acao: acao }); lp('drone', null, acao); };
 })();
