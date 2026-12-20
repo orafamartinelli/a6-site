@@ -24,17 +24,27 @@ const copiar = (rel, conteudo) => {
   else fs.copyFileSync(path.join(ORIGEM, rel), alvo);
 };
 
-// endereços: orafamartinelli.com.br/vivasuperia/... → a6producoes.com.br/vivasuperia/... (o /grupo fica: é o link fixo com robô)
+// endereços: orafamartinelli.com.br/vivasuperia/... → a6producoes.com.br/vivasuperia/...
+// (desde 19/12/2026 o link fixo do grupo também mora na A6: /vivasuperia/grupo/ — a página pergunta ao mesmo robô)
 function trocar(html) {
   return html
-    .replace(/https:\/\/orafamartinelli\.com\.br\/vivasuperia(?!\/grupo)/g, `${DOMINIO}/vivasuperia`)
-    .replace(/(a6producoes\.com\.br\/vivasuperia\/jurema\/marco-2027)(?=["'])/g, '$1/') // Apache quer a barra final
+    .replace(/https:\/\/orafamartinelli\.com\.br\/vivasuperia/g, `${DOMINIO}/vivasuperia`)
+    .replace(/(a6producoes\.com\.br\/vivasuperia\/(?:jurema\/marco-2027|grupo))(?=["'])/g, '$1/') // Apache quer a barra final
     .replace(/data-vercel-base="\/vivasuperia"/g, 'data-vercel-base="off"'); // Vercel Analytics não existe fora da Vercel
 }
 
 const textos = [];
 for (const p of PAGINAS) { const h = trocar(fs.readFileSync(path.join(ORIGEM, p), 'utf8')); copiar(p, h); textos.push(h); }
-for (const f of FIXOS) { copiar(f); textos.push(fs.readFileSync(path.join(ORIGEM, f), 'utf8')); }
+for (const f of FIXOS) {
+  const original = fs.readFileSync(path.join(ORIGEM, f), 'utf8');
+  // só o link fixo do grupo muda no script; o endereço do CRM continua onde está
+  if (f === 'script.js') copiar(f, original.replace('https://orafamartinelli.com.br/vivasuperia/grupo', `${DOMINIO}/vivasuperia/grupo/`));
+  else copiar(f);
+  textos.push(original);
+}
+
+// link fixo do grupo de avisos: /vivasuperia/grupo/ (mesma página do superia-site/grupo.html)
+{ const h = trocar(fs.readFileSync(path.join(ORIGEM, 'grupo.html'), 'utf8')); copiar('grupo/index.html', h); textos.push(h); }
 
 // atalho /vivasuperia/jurema/ → edição atual (bio, grupos)
 copiar('jurema/index.html', `<!DOCTYPE html>
