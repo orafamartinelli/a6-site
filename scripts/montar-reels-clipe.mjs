@@ -1,5 +1,5 @@
 // Reels Sextou BB com show: drone → clipe → drone → clipe → drone + cartela (pedido do Rafa, 21/12/2026).
-// A música é o áudio do próprio clipe, sem interrupção; a imagem do clipe entra sempre no segundo certo da música.
+// A música é o áudio do próprio clipe, sem interrupção. 21/12 (Rafa): clipe curto, 1ª entrada 3-4 s e 2ª entrada 2-3 s.
 // Uso: node scripts/montar-reels-clipe.mjs <drone.mp4 sem corte, 55 s de voo + cartela> <clipe goiania.mp4> <saida.mp4> [largura=720] [preset=veryfast]
 // Clipe: Ícaro & Gilmar, "Convite de Casamento / Tentei Te Esquecer" (Sextou BB Ao Vivo em Goiânia, YouTube la2ZfTWe4cs).
 import { execFileSync } from 'node:child_process';
@@ -12,10 +12,10 @@ const FF = fs.readdirSync(WG).filter(d => d.startsWith('Gyan.FFmpeg')).map(d => 
   .flatMap(d => fs.readdirSync(d).filter(x => x.startsWith('ffmpeg-')).map(x => path.join(d, x, 'bin', 'ffmpeg.exe')))[0];
 
 // tomadas do clipe: até que segundo, centro do enquadramento (0 a 1); 'aberto' = plano geral com o letreiro inteiro
-const C1 = { de: 136.0, ate: 155.36, tomadas: [[139.29, .47], [141.75, .40], [144.6, .42], [999, 'aberto']] };
-const C2 = { de: 183.5, ate: 194.88, tomadas: [[189.0, 'aberto'], [190.5, .30], [999, .50]] };
+const C1 = { de: 136.0, ate: 139.25, tomadas: [[999, .47]] };                      // Gilmar cantando (boca = música)
+const C2 = { de: 150.6, ate: 153.3, tomadas: [[999, 'aberto']], musica: 164.5 };   // multidão + letreiro; de longe não se vê a boca, então entra em outro ponto da música
 const DRONE_FIM = 59.8;                       // voo 55 + 0,3 + cartela 4,5
-const D1 = 21.4, D2 = D1 + (C2.de - C1.ate);  // o 2º trecho de drone dura exatamente o que a música anda entre as duas entradas
+const D1 = 21.4, D2 = D1 + (C2.musica - C1.ate);  // o 2º trecho de drone dura o que a música anda entre as duas entradas
 const partes = [['d', 0, D1], ['c', C1], ['d', D1, D2], ['c', C2], ['d', D2, DRONE_FIM]];
 const inicioMusica = C1.de - D1;
 
@@ -43,7 +43,7 @@ partes.forEach((p, i) => {
       `[b${k}]crop=608:1080,scale=${W / 4}:${H / 4},gblur=sigma=14,scale=${W}:${H},eq=brightness=-0.10,setsar=1[fundo${k}]`,
       `[f${k}]crop=${lf}:1080,scale=${W}:${FGH}:flags=lanczos,setsar=1,format=yuv420p[fr${k}]`,
       `[fr${k}][m${k}]alphamerge[frm${k}]`, `[fundo${k}][frm${k}]overlay=0:(H-h)/2:shortest=1[ab${k}]`,
-      `[fechado${k}][ab${k}]overlay=0:0:enable='${abertos.join('+')}',eq=brightness='0.5*max(0,1-t/${TR})':eval=frame,tpad=stop_mode=clone:stop_duration=${cauda + .2},${fim}[${nome}]`);
+      `[fechado${k}][ab${k}]overlay=0:0:enable='${abertos.join('+') || 0}',eq=brightness='0.5*max(0,1-t/${TR})':eval=frame,tpad=stop_mode=clone:stop_duration=${cauda + .2},${fim}[${nome}]`);
     durs.push(dur);
   }
   n++; nomes.push(nome);
