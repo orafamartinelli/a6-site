@@ -12,8 +12,9 @@ const ok = (c, m) => { console.log(`${c ? 'OK  ' : 'FALHA'} ${m}`); if (!c) falh
 const HASH = '#adults=2&children=0&clientId=MOTOR_NIARA&clientName=Motor%20Niara&destinationCountry=BR&destinationName=Jurema%20%C3%81guas%20Quentes&enablePromoCode=false&endDate=2027-03-07&hotelIds%5B%5D=HOTEL_OMNI_5586&hotelIds%5B%5D=HOTEL_OMNI_8595&rooms%5B%5D=a2&startDate=2027-03-05';
 
 const browser = await chromium.launch({ channel: 'chrome' });
-async function nova(viewport) {
+async function nova(viewport, agora = '2026-12-23T10:00:00-03:00') {
   const ctx = await browser.newContext({ viewport });
+  await ctx.clock.install({ time: new Date(agora) }); // padrão: depois da pausa do Comprar online
   const crm = [], rastreio = [], erros = [], quebrados = [];
   await ctx.route('**/crm/api/leads', async r => { crm.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await ctx.route(/supabase\.co\/rest\/v1\/lp_eventos/, async r => { try { const b = JSON.parse(r.request().postData() || '[]'); (Array.isArray(b) ? b : [b]).forEach(x => rastreio.push(x)); } catch {} await r.fulfill({ status: 201, body: '' }); });
@@ -55,6 +56,23 @@ console.log('\n[comprar online] motor com códigos intactos');
   ok(u.startsWith('https://reservas.juremaaguasquentes.com.br/hotels?') && u.endsWith(HASH), 'motor do hotel com # da agência idêntico');
   ok(u.includes('utm_campaign=jurema-marco-2027') && u.includes('utm_content=comprar-online-final'), 'utm com o botão clicado');
   await ctx.close();
+}
+
+console.log('\n[pausa do Comprar online] formulário até 22/12 23h50, hotel depois');
+for (const [hora, esperado] of [['2026-12-22T23:49:00-03:00', 'formulario'], ['2026-12-22T23:50:30-03:00', 'hotel']]) {
+  for (const botao of ['.hero__ctas [data-comprar]', '.final-cta [data-comprar]']) {
+    const { ctx, page, rastreio } = await (h => nova({ width: 1366, height: 860 }, h))(hora);
+    await page.goto(BASE + '?rastreio_teste=1', { waitUntil: 'networkidle' });
+    const abaP = ctx.waitForEvent('page', { timeout: 2500 }).catch(() => null);
+    await page.click(botao);
+    const aba = await abaP;
+    const modal = await page.isVisible('#modal-orcamento');
+    if (esperado === 'formulario') {
+      ok(modal && !aba, `${hora.slice(11, 16)} ${botao.split(' ')[0]}: abre o formulário`);
+      ok(rastreio.flat().some(e => e.evento === 'form_aberto'), 'formulário aberto entra na medição');
+    } else ok(!modal && !!aba && aba.url().startsWith('https://reservas.juremaaguasquentes.com.br/hotels?'), `${hora.slice(11, 16)} ${botao.split(' ')[0]}: volta ao hotel`);
+    await ctx.close();
+  }
 }
 
 console.log('\n[medição + barra do celular]');
