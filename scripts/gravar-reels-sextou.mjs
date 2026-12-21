@@ -43,7 +43,10 @@ function appDoVideo(js) {
 }
 const total = process.env.QUADROS ? +process.env.QUADROS : Math.round((DUR_VOO + 0.3 + CARTELA) * fps);
 const inicioCartela = Math.round((DUR_VOO + 0.3) * fps);
-const pasta = fs.mkdtempSync(path.join(process.env.TEMP || 'C:/tmp', 'reels-sextou-'));
+// RETOMAR=<pasta de uma gravação interrompida> → aproveita os quadros prontos (só passa o tempo) e grava do que falta em diante
+const RETOMAR = process.env.RETOMAR;
+const pasta = RETOMAR || fs.mkdtempSync(path.join(process.env.TEMP || 'C:/tmp', 'reels-sextou-'));
+const prontos = RETOMAR ? Math.max(0, fs.readdirSync(pasta).filter(x => /^q\d{5}\.jpg$/.test(x)).length - 2) : 0;   // refaz os 2 últimos, que podem ter saído pela metade
 const WG = 'C:/Users/User/AppData/Local/Microsoft/WinGet/Packages';
 const FF = fs.readdirSync(WG).filter(d => d.startsWith('Gyan.FFmpeg')).map(d => path.join(WG, d))
   .flatMap(d => fs.readdirSync(d).filter(x => x.startsWith('ffmpeg-')).map(x => path.join(d, x, 'bin', 'ffmpeg.exe')))[0];
@@ -107,7 +110,12 @@ const t0 = Date.now();
 for (let i = 0; i < total; i++) {
   if (i >= inicioCartela) await page.evaluate(o => { document.getElementById('cartelaReels').style.opacity = o; }, Math.min(1, (i - inicioCartela) / (0.6 * fps)));
   await page.evaluate(ms => window.__passo(ms), passo);
-  await page.screenshot({ path: path.join(pasta, `q${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 93 });
+  if (i < prontos) continue;
+  const foto = { path: path.join(pasta, `q${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 93 };
+  for (let vez = 1; ; vez++) {
+    try { await page.screenshot(foto); break; }
+    catch (e) { console.log(`  foto ${i} falhou (${vez}): ${e.message.split('\n')[0]}`); if (vez === 5) { console.log('para continuar: RETOMAR=' + pasta); throw e; } await new Promise(ok => setTimeout(ok, 3000 * vez)); }
+  }
   if (i % 60 === 0) console.log(`  ${i}/${total} (${Math.round((Date.now() - t0) / 1000)} s)`);
 }
 console.log('erros da página:', erros);
