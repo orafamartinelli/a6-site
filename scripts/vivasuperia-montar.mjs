@@ -56,6 +56,33 @@ copiar('jurema/index.html', `<!DOCTYPE html>
 <body><a href="/vivasuperia/jurema/marco-2027/">Viva Superia – Jurema Águas Quentes</a></body></html>
 `);
 
+// ===== Links curtos por canal: /vivasuperia/jurema/<canal>/ → edição atual já com a etiqueta de origem (Rafa, 21/12/2026) =====
+// Edição nova: trocar EDICAO_ATUAL; os links divulgados continuam os mesmos. A miniatura do WhatsApp vem das tags og desta página.
+const EDICAO_ATUAL = { pagina: 'jurema/marco-2027', campanha: 'jurema-marco-2027' };
+const ATALHOS = {
+  bio: ['instagram', 'organic', 'bio'],
+  stories: ['instagram', 'organic', 'stories'],
+  grupos: ['whatsapp', 'organic', 'grupos'],
+  atendimento: ['whatsapp', 'atendimento', 'atendimento'],
+  site: ['site-a6', 'site', 'site'],
+  parceiros: ['parceiros', 'referral', 'parceiros'],
+};
+{
+  const og = [...fs.readFileSync(path.join(DESTINO, EDICAO_ATUAL.pagina, 'index.html'), 'utf8').matchAll(/<meta (?:property="og:(?!url)|name="(?:twitter:|description))[^>]*>|<title>[^<]*<\/title>/g)].map(m => m[0]).join('\n');
+  if (!/og:image"/.test(og)) throw new Error('atalhos: página da edição sem miniatura');
+  for (const [canal, [source, medium, content]] of Object.entries(ATALHOS)) {
+    const alvo = `/vivasuperia/${EDICAO_ATUAL.pagina}/?utm_source=${source}&utm_medium=${medium}&utm_campaign=${EDICAO_ATUAL.campanha}&utm_content=${content}`;
+    copiar(`jurema/${canal}/index.html`, `<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+${og}
+<meta property="og:url" content="${DOMINIO}/vivasuperia/jurema/${canal}/">
+<script>location.replace('${alvo}' + (location.search ? '&' + location.search.slice(1) : '') + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=${alvo.replace(/&/g, '&amp;')}"></noscript></head>
+<body><a href="${alvo.replace(/&/g, '&amp;')}">Abrir a página do Superia Jurema</a></body></html>
+`);
+  }
+}
+
 // fotos: a pasta web inteira (caminhos montados no JS) + o que as páginas/CSS citam fora dela
 const assets = new Set();
 const andar = d => { for (const e of fs.readdirSync(path.join(ORIGEM, d), { withFileTypes: true })) { const r = `${d}/${e.name}`; e.isDirectory() ? andar(r) : assets.add(r); } };
