@@ -107,10 +107,10 @@ console.log('\n[formulário]');
   await page.waitForTimeout(900);
   const p = crm[0] || {};
   ok(crm.length === 1, 'lead chega ao CRM (interceptado)');
-  ok(p.evento_slug === 'jurema-marco-2027' && p.prontto_form_slug === 'leads-superia', `evento ${p.evento_slug} · prontto ${p.prontto_form_slug}`);
+  ok(p.evento_slug === 'jurema-marco-2027' && p.prontto_form_slug === 'superia-jurema-marco-2027', `evento ${p.evento_slug} · prontto ${p.prontto_form_slug}`);
   ok(p.telefone === '+5544999990000', `telefone ${p.telefone}`);
   ok((p.pagina || '').startsWith('/vivasuperia/jurema/marco-2027'), `pagina ${p.pagina}`);
-  ok(await page.getAttribute('.form__success-wa', 'href') === 'https://orafamartinelli.com.br/vivasuperia/grupo', 'link fixo do grupo');
+  ok(await page.getAttribute('.form__success-wa', 'href') === 'https://a6producoes.com.br/vivasuperia/grupo/', 'link fixo do grupo');
   await page.screenshot({ path: path.join(PRINTS, 'a6-jurema-obrigado.png') });
   await ctx.close();
 }
