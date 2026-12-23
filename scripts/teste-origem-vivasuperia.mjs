@@ -31,7 +31,7 @@ async function visita({ url, referer, ua, cadastra }) {
   await page.waitForURL(/marco-2027\//);
   await page.waitForFunction(() => window.RastreioLP && window.RastreioLP.evento);
   const [aba] = await Promise.all([ctx.waitForEvent('page'), page.click('.hero__ctas [data-comprar]')]);
-  const motor = new URL(aba.url()).searchParams.get('utm_term');
+  const mq = new URL(aba.url()).searchParams, motor = mq.get('parceiro') === 'vivasuperia' ? mq.get('utm_term') || mq.get('utm_source') : ''; // sem utm na chegada a origem vai no utm_term
   if (cadastra) {
     await page.bringToFront();
     await page.click('.hero__ctas [data-modal-open="orcamento"]');

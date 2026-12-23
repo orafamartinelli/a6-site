@@ -58,14 +58,19 @@ console.log('\n[comprar online] motor com códigos intactos');
 {
   ok(!(await (await fetch(BASE)).text()).includes('comprar_pausado_ate'), 'página no ar sem pausa: o botão vai ao hotel a qualquer hora');
   const { ctx, page } = await nova({ width: 1366, height: 860 }, new Date().toISOString());
-  await page.goto(BASE + '?utm_source=facebook&utm_campaign=jurema-leads&utm_content=video1', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '?utm_source=meta&utm_medium=cpa&utm_campaign=mm360_jaq_shows_cpa&utm_term=t1&utm_content=video1&fbclid=TESTE', { waitUntil: 'networkidle' });
   const [aba] = await Promise.all([ctx.waitForEvent('page'), page.click('.final-cta [data-comprar]')]);
   await aba.waitForLoadState();
   const u = aba.url();
-  ok(u.includes('utm_term=facebook_jurema-leads_video1'), 'utm_term leva a origem do anúncio');
+  ok(u.includes('?utm_source=meta&utm_medium=cpa&utm_campaign=mm360_jaq_shows_cpa&utm_term=t1&utm_content=video1&fbclid=TESTE&parceiro=vivasuperia&botao=comprar-online-final#'), 'etiquetas do anúncio intactas + parceiro/botao');
   ok(u.startsWith(MOTOR) && u.endsWith(HASH), 'motor do hotel com # da agência idêntico');
-  ok(u.includes('utm_campaign=jurema-marco-2027') && u.includes('utm_content=comprar-online-final'), 'utm com o botão clicado');
   await ctx.close();
+  const d = await nova({ width: 1366, height: 860 }, new Date().toISOString());
+  await d.page.goto(BASE, { waitUntil: 'networkidle' });
+  const [abaD] = await Promise.all([d.ctx.waitForEvent('page'), d.page.click('.final-cta [data-comprar]')]);
+  await abaD.waitForLoadState();
+  ok(abaD.url().includes('?utm_source=vivasuperia&utm_medium=site&utm_campaign=jurema-marco-2027&utm_content=comprar-online-final&utm_term=direto&parceiro=vivasuperia&botao=comprar-online-final#') && abaD.url().endsWith(HASH), 'chegada direta: valem as nossas etiquetas');
+  await d.ctx.close();
 }
 
 console.log('\n[pausa do Comprar online — ensaio do recurso] formulário até a hora marcada, hotel depois');
@@ -95,7 +100,7 @@ console.log('\n[medição + barra do celular]');
   await page.waitForTimeout(700);
   ok(await page.locator('[data-barra-fixa]').evaluate(b => b.classList.contains('is-visivel')), 'barra fixa aparece');
   const [aba] = await Promise.all([ctx.waitForEvent('page'), page.click('[data-barra-fixa] [data-comprar]')]);
-  ok(aba.url().includes('utm_content=comprar-online-barra'), 'barra → motor');
+  ok(aba.url().includes('botao=comprar-online-barra'), 'barra → motor');
   await aba.close();
   await page.waitForTimeout(900);
   await page.evaluate(() => { document.querySelectorAll('a[href^="tel:"], a[href*="wa.me"]').forEach(a => a.addEventListener('click', e => e.preventDefault())); });
