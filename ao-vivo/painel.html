@@ -60,7 +60,7 @@ svg g.d rect.b{fill:var(--barra)}svg g.d:hover rect.b,svg g.d:focus rect.b{fill:
     <section class="c"><h2>Interesse por setor</h2><p>Aberturas de setor e de lugares daquele setor.</p><div id="setores"></div></section>
     <section class="c"><h2>De onde vieram</h2><p>Link com etiqueta de campanha ou site de origem.</p><div id="origens" class="rol"></div></section>
     <section class="c"><h2>Horário das visitas</h2><p>Horário de Brasília.</p><div id="horas"></div></section>
-    <section class="c larga"><h2>Ocupação agora no Vai de Ingresso</h2><p>Soma todos os canais de venda, não só quem passou pelo mapa.</p><div id="ocup" class="rol"></div></section>
+    <section class="c larga"><h2>Ocupação agora no Vai de Ingresso</h2><p>Soma todos os canais de venda, não só quem passou pelo mapa. “Indisponível” é lugar fora de venda no Vai de Ingresso, não necessariamente vendido.</p><div id="ocup" class="rol"></div></section>
   </div>
   <p class="nota"><b>Como ler:</b> cada visita é uma aba aberta no navegador; a mesma pessoa pode gerar mais de uma. “Foram comprar” é quem clicou para ir ao Vai de Ingresso. A venda é concluída lá e não aparece aqui.</p>
 </main>
@@ -83,7 +83,7 @@ function barras(pontos, alt, rotulo) {   // pontos: [{x, n, dica}]
       (p.n && (i === iMax || i === pontos.length - 1 || pontos.length < 9) ? `<text class="v" x="${x + larg / 2}" y="${y - 7}" text-anchor="middle">${N(p.n)}</text>` : '') +
       (i % cada === 0 ? `<text x="${x + larg / 2}" y="${H - 6}" text-anchor="middle">${p.x}</text>` : '') + '</g>'; }).join('') + '</svg>';
 }
-function nomeCat(c) { return oc?.categorias?.[c]?.nome || ({ lounge: 'Lounges (todos)', bistro: 'Bistrôs (todos)', vip: 'Área VIP' })[c] || c; }
+function nomeCat(c) { if (!c || c === 'null') return 'Setor não informado'; return oc?.categorias?.[c]?.nome || ({ lounge: 'Lounges (todos)', bistro: 'Bistrôs (todos)', vip: 'Área VIP' })[c] || c; }
 function nomeLugar(id) { return (id[0] === 'l' ? 'Lounge ' : 'Bistrô ') + id.slice(1); }
 function origem(o) {
   if (o.utm) return 'Campanha: ' + o.utm; if (!o.ref) return 'Direto ou WhatsApp';
@@ -109,8 +109,8 @@ async function carrega() {
   const og = {}; d.origens.forEach(o => { const n = origem(o), x = og[n] ??= { v: 0, i: 0 }; x.v += o.visitas; x.i += o.ingresso; });
   const ol = Object.entries(og).sort((a, b) => b[1].v - a[1].v).slice(0, 10);
   $('origens').innerHTML = ol.length ? `<table><thead><tr><th>Origem</th><th class="n">Visitas</th><th class="n">Foram comprar</th></tr></thead><tbody>${ol.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${N(x.v)}</td><td class="n">${N(x.i)}</td></tr>`).join('')}</tbody></table>` : vazio('Sem visitas neste período.');
-  if (oc?.lugares) { const t = {}; Object.values(oc.lugares).forEach(x => { const y = t[x.c] ??= { t: 0, l: 0 }; y.t++; if (x.s === 'livre') y.l++; });
-    $('ocup').innerHTML = `<table><thead><tr><th>Setor</th><th class="n">Total</th><th class="n">Livres agora</th><th class="n">Livres em 15/12</th><th class="n">Saíram desde então</th></tr></thead><tbody>${Object.entries(t).sort((a, b) => (oc.categorias[b[0]]?.preco || 0) - (oc.categorias[a[0]]?.preco || 0)).map(([c, x]) => { const b = r.base[c]; return `<tr><td><b>${esc(nomeCat(c))}</b></td><td class="n">${x.t}</td><td class="n">${x.l || 'Esgotado'}</td><td class="n">${b ?? '–'}</td><td class="n">${b == null ? '–' : Math.max(0, b - x.l)}</td></tr>`; }).join('')}</tbody></table>`;
+  if (oc?.lugares) { const t = {}; Object.values(oc.lugares).forEach(x => { const y = t[x.c] ??= { t: 0, l: 0, o: 0, b: 0 }; y.t++; if (x.s === 'livre') y.l++; else if (x.s === 'ocupado') y.o++; else y.b++; });
+    $('ocup').innerHTML = `<table><thead><tr><th>Setor</th><th class="n">Total</th><th class="n">Ocupados</th><th class="n">Indisponíveis</th><th class="n">Livres agora</th><th class="n">Livres em 15/12</th></tr></thead><tbody>${Object.entries(t).sort((a, b) => (oc.categorias[b[0]]?.preco || 0) - (oc.categorias[a[0]]?.preco || 0)).map(([c, x]) => { const b = r.base[c]; return `<tr><td><b>${esc(nomeCat(c))}</b></td><td class="n">${x.t}</td><td class="n">${x.o}</td><td class="n">${x.b}</td><td class="n">${x.l}</td><td class="n">${b ?? '–'}</td></tr>`; }).join('')}</tbody></table>`;
   } else $('ocup').innerHTML = vazio('Ocupação indisponível neste momento.');
 }
 $('acoes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'pdf') return print(); periodo = b.dataset.p; document.querySelectorAll('[data-p]').forEach(x => x.setAttribute('aria-pressed', x === b)); carrega(); });
