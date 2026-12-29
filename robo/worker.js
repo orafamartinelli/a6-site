@@ -84,7 +84,7 @@ async function enviarCapi(env, req, d, f, oficial) {
       custom_data: { content_name: d.origem, content_category: d.perfil } }],
     ...(oficial ? {} : { test_event_code: env.META_TEST_CODE || 'TEST_A6SITE' }),
   };
-  const r = await fetch(`https://graph.facebook.com/v21.0/${env.META_PIXEL}/events?access_token=${env.META_CAPI_TOKEN}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+  const r = await fetch(`https://graph.facebook.com/v25.0/${env.META_PIXEL}/events?access_token=${env.META_CAPI_TOKEN}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
   const j = await r.json();
   if (!r.ok) throw new Error('capi ' + r.status + ' ' + JSON.stringify(j).slice(0, 200));
   return { oficial, recebidos: j.events_received };
