@@ -87,6 +87,7 @@ ${og}
 const assets = new Set();
 const andar = d => { for (const e of fs.readdirSync(path.join(ORIGEM, d), { withFileTypes: true })) { const r = `${d}/${e.name}`; e.isDirectory() ? andar(r) : assets.add(r); } };
 andar('assets/photos/web');
+if (fs.existsSync(path.join(ORIGEM, 'assets/relatorio'))) andar('assets/relatorio'); // imagens do e-mail semanal (superia-relatorio-diario/lib/campanha-semanal.mjs)
 for (const t of textos) for (const m of t.matchAll(/assets\/[A-Za-z0-9_\-\/.]+\.(?:jpe?g|png|webp|svg|ico|gif|mp4|woff2?)/g)) assets.add(m[0]);
 let faltam = 0;
 for (const a of assets) {

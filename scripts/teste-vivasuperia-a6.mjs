@@ -24,6 +24,7 @@ async function nova(viewport, agora = '2026-12-23T10:00:00-03:00', pausaAte) {
       await r.fulfill({ response: resp, body: corpo });
     });
   }
+  await ctx.addInitScript(() => localStorage.setItem('vs_pre_sorteio', '0.99')); // fora do pré-cadastro (teste próprio no superia-site)
   const crm = [], rastreio = [], erros = [], quebrados = [];
   await ctx.route('**/crm/api/leads', async r => { crm.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
   await ctx.route(/supabase\.co\/rest\/v1\/lp_eventos/, async r => { try { const b = JSON.parse(r.request().postData() || '[]'); (Array.isArray(b) ? b : [b]).forEach(x => rastreio.push(x)); } catch {} await r.fulfill({ status: 201, body: '' }); });
